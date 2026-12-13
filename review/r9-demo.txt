@@ -1,0 +1,17 @@
+[1] chain verified ok=True total=60 legacy_exemptions=[30] chain_derived_gear=2
+[2] upstream absent
+  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": 2, "server_gear_display": 2, "server_gear_origin": "cross_checked:segment_state"}
+[3] authorized tick (explore, claimed_gear=4)
+  tick: {"status": "ok", "reason": "work_done", "fenced": false, "server_gear": 2, "audit_event_id": 61, "work_event_id": 62, "poll_event_id": 63, "work_recorded": true, "poll_recorded": true}
+[4] denied tick (shell needs gear 4, claimed_gear=4 ignored)
+  tick: {"status": "denied", "reason": "server_gear_below_required", "fenced": false, "server_gear": 2}
+[5] authorized tick, WORK_DONE append fails
+  tick: {"status": "result_unrecorded", "reason": "authorized_result_not_recorded", "fenced": false, "server_gear": 2, "audit_event_id": 65, "work_event_id": null, "poll_event_id": null, "work_recorded": false, "poll_recorded": false}
+[6] audit chain tail: ['59:TOOL_CALL', '60:TOOL_CALL', '61:AUTH_DECISION', '62:WORK_DONE', '63:POLL_OK', '64:AUTH_DECISION', '65:AUTH_DECISION']
+[7] read-only reconcile: trusted=True scanned=65 incomplete_work=[(65, 'explore')] work_without_poll=0
+[8] cursor first run: trusted=True scanned=65 incomplete=1
+    cursor resume:    trusted=True from_cursor=True scanned=0 incomplete=1
+[9] audit chain unchanged by reconciliation: True
+[10] upstream absent, segment state.json unreadable
+  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": null, "server_gear_display": "unknown", "server_gear_origin": "top_level_unreadable:segment_state"}
+ALL CHECKS PASSED

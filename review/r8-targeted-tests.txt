@@ -1,0 +1,35 @@
+test_offer_and_pull_peers_concurrent_complete_once (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_offer_and_pull_peers_concurrent_complete_once) ... FAIL
+test_offer_and_tick_concurrent_no_duplicate_decisions (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_offer_and_tick_concurrent_no_duplicate_decisions) ... FAIL
+test_review_index_drop_corruption_and_append_rebuild (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_review_index_drop_corruption_and_append_rebuild) ... ok
+test_tick_then_write_lock_order (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_tick_then_write_lock_order) ... ok
+test_write_lock_is_shared_and_negative_control (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_write_lock_is_shared_and_negative_control) ... ok
+test_close_is_one_shot_and_never_reoffers (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_close_is_one_shot_and_never_reoffers) ... ok
+test_concurrent_close_close_has_one_resolution (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_concurrent_close_close_has_one_resolution) ... ok
+test_concurrent_close_reoffer_has_one_winner (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_concurrent_close_reoffer_has_one_winner) ... ok
+test_concurrent_reoffer_reoffer_has_one_new_offer (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_concurrent_reoffer_reoffer_has_one_new_offer) ... ok
+test_invalid_requests_create_nothing (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_invalid_requests_create_nothing) ... ok
+test_offer_failure_leaves_resolution_unwritten_and_retries (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_offer_failure_leaves_resolution_unwritten_and_retries) ... ok
+test_reoffer_uses_new_id_and_does_not_authorize_receiver (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_reoffer_uses_new_id_and_does_not_authorize_receiver) ... ok
+test_resolution_failure_after_offer_does_not_duplicate_offer (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_resolution_failure_after_offer_does_not_duplicate_offer) ... ok
+test_resolved_record_is_not_offer_or_echo (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_resolved_record_is_not_offer_or_echo) ... ok
+
+======================================================================
+FAIL: test_offer_and_pull_peers_concurrent_complete_once (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_offer_and_pull_peers_concurrent_complete_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/entropy-staging/prigogine-r8-candidate/prigogine-demon/tests/test_stream_write_lock_r8.py", line 91, in test_offer_and_pull_peers_concurrent_complete_once
+    self.assertEqual(len(_events(self.a, "work.intake")), 8)
+AssertionError: 0 != 8
+
+======================================================================
+FAIL: test_offer_and_tick_concurrent_no_duplicate_decisions (tests.test_stream_write_lock_r8.StreamWriteLockTests.test_offer_and_tick_concurrent_no_duplicate_decisions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/entropy-staging/prigogine-r8-candidate/prigogine-demon/tests/test_stream_write_lock_r8.py", line 121, in test_offer_and_tick_concurrent_no_duplicate_decisions
+    self.assertEqual(len(_events(self.a, "work.result")), 6)
+AssertionError: 0 != 6
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.647s
+
+FAILED (failures=2)

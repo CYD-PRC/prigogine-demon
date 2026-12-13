@@ -1,0 +1,15 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: prigogine-demon
+  Building wheel for prigogine-demon (pyproject.toml): started
+  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
+  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=156549 sha256=05d256ca80cd62ad890a8d5e1c8b0ac85ef9f40eea8e1fe675df83e3fc418c96
+  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
+Successfully built prigogine-demon
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import zipfile,pathlib,hashlib; p=next(pathlib.Path('dist').glob('*.whl')); z=zipfile.ZipFile(p); names=set(z.namelist()); tests=[n for n in names if n.split('/')[-1].startswith('test_')]; assert not tests,tests; required={'prigogine/body_loop.py','audit_chain/streaming_chain.py','followers/follower_streaming.py','smmb_mind_contract.py','streaming_apply.py'}; assert required<=names,required-names; print('R10_WHEEL_CONTENTS_PASS',len(names),p.stat().st_size); print('WHEEL_SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
+                                                                                                                                                                                                        ^^^^^^^^^
+AssertionError: ['audit_chain/test_tick_reconcile.py', 'followers/tests/test_streaming_apply.py', 'audit_chain/test_derived_gear_rule.py', 'audit_chain/test_divergence_memory.py', 'audit_chain/test_reconcile_cursor.py', 'audit_chain/test_audit_results.py', 'followers/real_apply/test_real_apply.py', 'audit_chain/test_observe_gear.py', 'audit_chain/test_audited_decision.py', 'audit_chain/test_side_current.py', 'followers/proof_window/test_proof_window.py', 'audit_chain/test_merkle_prefix.py', 'audit_chain/test_body_loop_audited.py', 'audit_chain/test_body_loop_observe_display.py', 'audit_chain/test_streaming_chain.py', 'audit_chain/test_incremental_append.py', 'audit_chain/test_gear_cross_check.py']

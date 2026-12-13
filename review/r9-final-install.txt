@@ -1,0 +1,8 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
+Installing collected packages: prigogine-demon
+Successfully installed prigogine-demon-0.1.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+WHEEL_CONTENTS_PASS 156549
+IMPORTS_OK smmb.mind_state.v1
+WHEEL_SHA256 e6eb1d6e5def142737966d1ef5e6f9a2a9bc2773650ce68f635dc49551d0f728

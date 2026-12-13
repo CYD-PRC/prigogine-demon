@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 *.lock
+**/_data/
+**/tests_append/
+examples/_demo_data/
+**/segments/
+build/
+dist/
+*.egg-info/

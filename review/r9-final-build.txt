@@ -1,0 +1,15 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: prigogine-demon
+  Building wheel for prigogine-demon (pyproject.toml): started
+  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
+  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=156549 sha256=3bafe078c94b858c72ace8c9b095137f9b339c38699da333c634c9498aa12fca
+  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
+Successfully built prigogine-demon
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import zipfile,json,pathlib; p=next(pathlib.Path('dist').glob('*.whl')); z=zipfile.ZipFile(p); names=set(z.namelist()); required={'prigogine/body_loop.py','audit_chain/streaming_chain.py','followers/follower_streaming.py','smmb_mind_contract.py','streaming_apply.py','tests/test_packaging_r9.py'}; assert required<=names,required-names; print('WHEEL_CONTENTS_PASS',p,p.stat().st_size)
+                                                                                                                                                                                                                                                                                                                     ^^^^^^^^^^^^^^^
+AssertionError: {'tests/test_packaging_r9.py'}

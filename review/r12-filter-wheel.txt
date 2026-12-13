@@ -1,0 +1,3 @@
+{'wheel': 'prigogine-demon/dist/prigogine_demon-0.1.0-py3-none-any.whl', 'removed_test_modules': ['audit_chain/bench.py', 'audit_chain/bench_fingerprint.py', 'audit_chain/bench_mmr.py', 'audit_chain/bench_resume.py', 'audit_chain/gen_chain.py'], 'removed_count': 5}
+R12_WHEEL_CONTENTS_PASS 25 96034
+WHEEL_SHA256 7276d667031a4a57ede6fd40d77bc973e52d6609232b612da6eb6d3e3ad719c2

@@ -1,0 +1,156 @@
+R8 审计完成：**目标修复 ACCEPT，签字有效；锁仅进程内，不宣称项目完成。**
+
+## 包校验
+
+```text
+ZIP SHA-256
+7046e75349226ec4fb807d33946cdd545495264b73356590ad09f559f30b12c7
+
+REVIEW-REQUEST-R8.md
+ed1cd4f8a2415a84e0f13a256ea85a978f4e27b41604d222d2d5dce4785b9472
+
+VERIFICATION-R8.json
+50616347e5c2241e8388a408c585d844cf08381c2f0307ca142930e098536b4b
+
+CHANGES-R8.patch
+b6de8aafe30d46a353d06f07537085193f3ec3a3b1c1981d03f65fd8017446e3
+
+MANIFEST 200/200 PASS
+ZIP CRC PASS
+entries 202
+```
+
+## 独立复算环境
+
+```text
+C / Python 3.11.6
+/root/entropy-staging/dsh-r8-review-20261213
+上传 ZIP、校验 200/200、解包后隔离运行
+C 生产服务/文件未改
+```
+
+## 14/14 定向＋并发
+
+```text
+write lock shared / negative control     ok
+tick -> write lock order                 ok
+offer + pull_peers concurrent once       ok
+offer + tick no duplicate decisions      ok
+review index drop/corrupt/append rebuild ok
+close one-shot                           ok
+close / close concurrent                 ok
+close / reoffer concurrent               ok
+reoffer / reoffer concurrent             ok
+invalid requests                         ok
+offer failure retry                      ok
+reoffer new id / receiver denied         ok
+resolution failure no duplicate offer    ok
+resolved not offer/echo                  ok
+
+Ran 14 tests in 0.869s
+OK
+```
+
+## 独立并发探针
+
+两个不同 LocalBody、同 root、双线程 barrier、resolution append 前延迟：
+
+```text
+same_lock = true
+results = ["already_resolved", "closed"]
+resolved_count = 1
+resolved_status = ["closed"]
+```
+
+R7 的 2 条 closed 不再出现。
+
+## 全量
+
+```text
+tests        289/289 OK（skipped=1）
+audit_chain  129/129 OK
+demo         ALL CHECKS PASSED
+followers    9/9、6/6、7/7 OK
+```
+
+## 代码审查
+
+```text
+EventStream._WRITE_LOCKS 按 resolved root 共享
+同一 root 的 EventStream 使用同一 RLock
+append / 分段滚动在写锁内
+
+LocalBody:
+  pull_peers -> tick lock
+  offer_work -> tick lock
+  tick -> tick lock -> pull_peers/loop.tick（RLock 重入）
+  human_resolve_review -> tick lock
+  锁顺序固定 tick -> write
+
+人工索引:
+  可丢弃内存索引
+  签名 = segments dev/ino/size/mtime_ns
+  签名变化/损坏/字段非法 -> 丢弃重扫
+  索引不是权威，流是权威
+```
+
+## 签字件复制
+
+```text
+SIGNATURE-COPY-RESULT.json
+copied_exact 17（14 签字件 + 3 累积索引）
+bad 0
+```
+
+## 残余边界
+
+```text
+锁仅进程内；跨进程仍需单写入者/单操作者
+human_initiated 只是角色标签，不是身份认证
+多待办批量协调、自动重发未实现
+自有流删除、锚点信任根
+无 LICENSE
+pyproject 仅打包 prigogine*；audit_chain/followers 打包未解决
+Windows 原生 POSIX 依赖
+未部署
+全项目完成
+```
+
+## 判定
+
+```text
+包校验                     PASS
+MANIFEST 200/200           PASS
+R8 14/14                   PASS
+全量 289                    PASS（1既有skip）
+audit_chain 129            PASS
+demo/followers             PASS
+同 root 共享写锁            PASS
+tick→write 顺序             PASS
+offer/pull/tick 并发        PASS
+人工索引丢弃/重建           PASS
+人工并发原子性              PASS（进程内）
+跨进程互斥                 NOT CLAIMED
+全项目完成                 NOT DECLARED
+```
+
+## 签字
+
+**DSH 对 R8 目标修复签字：ACCEPT。**
+
+仅覆盖进程内共享写锁、锁顺序、人工索引可丢弃性及同 root 并发原子性；不覆盖跨进程、身份认证、许可证、打包、Windows POSIX 及其他既有边界。
+
+## 文件
+
+- [R8 复审签字报告](C:\Users\HUAWEI\Documents\kimi\tasks\2026-11-08\08-38-24-88e28374\prigogine-demon-r8\review\DSH-R8-REVIEW-20261213.md)
+- [R8 签字状态单](C:\Users\HUAWEI\Documents\kimi\tasks\2026-11-08\08-38-24-88e28374\prigogine-demon-r8\review\ATTESTATION-DSH-R8-20261213.md)
+
+```text
+报告 SHA-256
+DB40BE1712C478CA9E2A3791B574299FBBDF55A75185D53B227A7E19E555AD4B
+
+状态单 SHA-256
+2C908A17B5637AEEDDE1000DC3AF4FFC60E880489F401C84F3CE3B89EA2DD6BA
+```
+
+附注：C 隔离 staging 清理仍受熵守卫拒绝，未重试；不在生产路径，原 D 盘工作区未改。

@@ -1,0 +1,16 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: prigogine-demon
+  Building wheel for prigogine-demon (pyproject.toml): started
+  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
+  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=156549 sha256=d5f0779e37d3100a09be05d164900a3968e288da69d501f92d21b016251f6882
+  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
+Successfully built prigogine-demon
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
+Installing collected packages: prigogine-demon
+Successfully installed prigogine-demon-0.1.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+IMPORTS_OK /root/entropy-staging/prigogine-r9-install/prigogine/__init__.py _NamespacePath(['/root/entropy-staging/prigogine-r9-install/audit_chain']) _NamespacePath(['/root/entropy-staging/prigogine-r9-install/followers']) smmb.mind_state.v1
