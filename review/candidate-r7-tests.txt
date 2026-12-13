@@ -1,0 +1,11 @@
+test_close_is_one_shot_and_never_reoffers (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_close_is_one_shot_and_never_reoffers) ... ok
+test_invalid_requests_create_nothing (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_invalid_requests_create_nothing) ... ok
+test_offer_failure_leaves_resolution_unwritten_and_retries (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_offer_failure_leaves_resolution_unwritten_and_retries) ... ok
+test_reoffer_uses_new_id_and_does_not_authorize_receiver (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_reoffer_uses_new_id_and_does_not_authorize_receiver) ... ok
+test_resolution_failure_after_offer_does_not_duplicate_offer (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_resolution_failure_after_offer_does_not_duplicate_offer) ... ok
+test_resolved_record_is_not_offer_or_echo (tests.test_human_review_resolution_r7.HumanReviewResolutionTests.test_resolved_record_is_not_offer_or_echo) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.135s
+
+OK
