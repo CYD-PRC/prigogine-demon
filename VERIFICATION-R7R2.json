@@ -1,0 +1,46 @@
+{
+  "changed_existing_files": [
+    "./prigogine-demon/NOTE-human-review-resolution-r7.md",
+    "./prigogine-demon/prigogine/local_bodies.py",
+    "./prigogine-demon/tests/test_human_review_resolution_r7.py"
+  ],
+  "concurrency_cases": [
+    "close/close",
+    "close/reoffer",
+    "reoffer/reoffer"
+  ],
+  "d_drive_original_modified": false,
+  "deepseek_signed": false,
+  "demo": "ALL CHECKS PASSED",
+  "dsh_r7_concurrent_blocker": "two closed resolutions without lock",
+  "final_audit_chain_tests": {
+    "ran": 129,
+    "result": "OK"
+  },
+  "final_r7_tests": {
+    "ran": 9,
+    "result": "OK"
+  },
+  "final_tests": {
+    "ran": 284,
+    "result": "OK",
+    "skipped": 1
+  },
+  "followers": {
+    "proof_window": 7,
+    "real_apply": 6,
+    "result": "OK",
+    "tests": 9
+  },
+  "known_boundaries": [
+    "process-local RLock only; cross-process one-writer/operator discipline remains",
+    "human role label and other existing boundaries remain"
+  ],
+  "new_files": [],
+  "production_deployed": false,
+  "r7_manifest_files": 146,
+  "r7r2_manifest_files": 146,
+  "result": "READY_FOR_DEEPSEEK_REVIEW_NOT_SIGNED",
+  "schema": "prigogine.human-resolution-r7r2.verification.v1",
+  "unexpected_changes": []
+}
