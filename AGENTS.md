@@ -48,8 +48,8 @@
 
 ## 4. 工作区纪律
 
-- GitHub 仓库已经有提交，但已签字基线的同一性仍以 `MANIFEST-R7R2.sha256` 的逐文件哈希为准，提交号不替代这份清单。
-- 文件所有权：Kimi 拥有 `prigogine-demon/**`；DeepSeek 只在 `review/**` 下新增文件；第三方复核件放 `review/third-party/**`。
+- GitHub 仓库已经有提交，但已签字基线的同一性仍以 `MANIFEST-R12.sha256` 的逐文件哈希为准，提交号不替代这份清单。
+- 文件所有权：Kimi 拥有 `prigogine-demon/**`；DeepSeek 只在 `review/**` 下新增文件；第三方复核件在 `review/THIRD-PARTY-REVIEW-GROK-R12.md`。
 - 交接产物参照原章程第 3 节，改写为本项目的形式：
   1. 范围：这一轮改了什么、没改什么。
   2. 硬约束对照：每条硬约束对应哪些测试。
