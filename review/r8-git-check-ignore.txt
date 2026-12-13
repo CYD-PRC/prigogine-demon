@@ -1,0 +1,5 @@
+.gitignore:4:**/_data/	audit_chain/_data/example.jsonl
+.gitignore:5:**/tests_append/	audit_chain/tests_append/example.jsonl
+.gitignore:4:**/_data/	followers/real_apply/_data/example.jsonl
+.gitignore:6:examples/_demo_data/	examples/_demo_data/body/spool.jsonl
+.gitignore:7:**/segments/	body-a/stream/segments/segment-000001.jsonl

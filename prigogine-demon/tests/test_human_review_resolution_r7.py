@@ -189,9 +189,10 @@ class HumanReviewResolutionTests(unittest.TestCase):
         results = self._concurrent_resolve(review, "close", "reoffer")
         statuses = sorted(r["status"] for r in results)
         self.assertIn("already_resolved", statuses)
-        self.assertTrue(statuses[1] in ("closed", "reoffered"))
         resolved = _events(self.a, RESOLVED)
         self.assertEqual(len(resolved), 1)
+        winner = next(r for r in results if r["status"] != "already_resolved")
+        self.assertEqual(winner["status"], resolved[0].payload["status"])
         expected_offers = 2 if resolved[0].payload["status"] == "reoffered" else 1
         self.assertEqual(len(_events(self.a, "work.offer")), expected_offers)
 

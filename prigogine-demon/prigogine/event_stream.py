@@ -19,6 +19,18 @@ from typing import Any, Iterator, Optional
 
 DEFAULT_SEGMENT_MAX_BYTES = 1_048_576  # 1 MiB soft cap per segment
 
+# Process-local writer locks shared by every EventStream for the same resolved root.
+# This is deliberately not a cross-process lock: external writers still follow the
+# one-writer-per-chain rule. Callers must acquire tick locks before this write lock.
+_WRITE_LOCKS: dict[str, threading.RLock] = {}
+_WRITE_LOCKS_GUARD = threading.Lock()
+
+
+def _write_lock_for(root: Path | str) -> threading.RLock:
+    key = os.path.normcase(str(Path(root).resolve()))
+    with _WRITE_LOCKS_GUARD:
+        return _WRITE_LOCKS.setdefault(key, threading.RLock())
+
 
 @dataclass(frozen=True)
 class Event:
@@ -75,7 +87,7 @@ class EventStream:
         self.root = Path(root)
         self.segments_dir = self.root / "segments"
         self.segment_max_bytes = int(segment_max_bytes)
-        self._lock = threading.RLock()
+        self._lock = _write_lock_for(self.root)
 
     # --- path helpers -------------------------------------------------
 

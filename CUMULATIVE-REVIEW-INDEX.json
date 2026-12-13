@@ -1,0 +1,108 @@
+{
+  "boundaries": [
+    "no independent cryptographic trust root",
+    "no cross-process lock or operator identity authentication",
+    "no automatic reoffer or bulk review coordination",
+    "own-stream deletion and Windows POSIX dependencies remain"
+  ],
+  "current_manifest": "MANIFEST-R7R2.sha256",
+  "current_manifest_sha256": "8cdff73a22091577ef0777eea5d211512c9ce9d0905f36dc2dc20ec3e7a0f2ec",
+  "current_package": "PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip",
+  "current_package_sha256": "fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5",
+  "current_prototype_files": 146,
+  "final_tests": {
+    "audit_chain": 129,
+    "demo": "ALL CHECKS PASSED",
+    "followers": [
+      9,
+      6,
+      7
+    ],
+    "tests": 284
+  },
+  "original_d_workspace_modified": false,
+  "production_deployed": false,
+  "project_complete": false,
+  "result": "READY_FOR_THIRD_PARTY_REVIEW_PROJECT_NOT_COMPLETE",
+  "schema": "prigogine.cumulative-third-party-review.v1",
+  "stages": [
+    {
+      "attestation": "review/ATTESTATION-DSH-R1-20261211.md",
+      "attestation_sha256": "1ab18412e66069a2d107bec482954de82ce300d2bd6279d2e5d9b169786f498b",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-RECOVERY-R1-20261211.zip",
+      "package_sha256": "6fcf813e944064ebe43ad6d1243d6a5bdf3d4787a15d061c966518d8bf1a1be0",
+      "scope": "decision/completion binding, process-local tick and bad-line integrity",
+      "signed_report": "review/DSH-R1-REVIEW-20261211.md",
+      "signed_report_sha256": "199690d3e3e6990539cac1fba2bbbfd2a7f2e3e56e65c74c196a815b72ae483d",
+      "stage": "R1"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R2-20261211.md",
+      "attestation_sha256": "f992cfd0b05d83eda7a8e726b4facaef10c1e59ec25e9e22f215f784d6669496",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-RECOVERY-R2-20261211.zip",
+      "package_sha256": "fa340ea563f8ee48347e8678fbd048a19ed85796145b7807758419002b51d020",
+      "scope": "read-only self/prev hash and compact records",
+      "signed_report": "review/DSH-R2-REVIEW-20261211.md",
+      "signed_report_sha256": "2c067177a3a8f339664b9a1242a4760b42ce08b7bd0858b841fb524dcbce14bd",
+      "stage": "R2"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R3-20261212.md",
+      "attestation_sha256": "12ed657e3f059b05b6f3c361fe43cd9fa3ee48abff2035043ab39e8c67195d39",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-RECOVERY-R3-20261211.zip",
+      "package_sha256": "778eeda566eb49b9b38eb11cdc2346127a2aa2137bd711c25865bafca247c17e",
+      "scope": "visible middle event_id gaps",
+      "signed_report": "review/DSH-R3-REVIEW-20261212.md",
+      "signed_report_sha256": "d05635195467db1fd264bc80ee3aa49255a55d56b11c367b1306bc61bebacf1e",
+      "stage": "R3"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R4-20261212.md",
+      "attestation_sha256": "cb3a7e63ecf6cc898444ab180e4e86063ac5f7f124dc6d41b3e528fee81c959f",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-RECOVERY-R4-20261212.zip",
+      "package_sha256": "482b47633d57d53e4aa0369c593dd56a2fccd88b2076d3f59db2daa978a53dbe",
+      "scope": "optional appender checkpoint count/tail anchor",
+      "signed_report": "review/DSH-R4-REVIEW-20261212.md",
+      "signed_report_sha256": "96cc5928862dada67dee4eda5942bfcb7f1619a803c601266c0fb02faa13a5df",
+      "stage": "R4"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R5-20261212.md",
+      "attestation_sha256": "b133485dd71b60e1057e0812d4bdcc3b42cb9522e6665134a98cded4ef690566",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-SENDER-REVIEW-R5-20261212.zip",
+      "package_sha256": "49954ef6566663d68a0d689b2cba6b2d69f7b38143eb0bfe18d126fa9eb8efbe",
+      "scope": "manual review records and failure recovery",
+      "signed_report": "review/DSH-R5-REVIEW-20261212.md",
+      "signed_report_sha256": "8185310e459c3fabe0b54808805ebc3c64de1b0761327dd4748927bb24ef8409",
+      "stage": "R5"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R6-20261212.md",
+      "attestation_sha256": "dd8ef843b3fbd20a828971c2047ba4f792d3c006e419cb531064d2a709e66455",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-SENDER-BACKFILL-R6-20261212.zip",
+      "package_sha256": "9966edd38f11c33250295e9445d6a3250650abb9de0ed9e26ccff7ee552e4d9a",
+      "scope": "active own-seen review backfill",
+      "signed_report": "review/DSH-R6-REVIEW-20261212.md",
+      "signed_report_sha256": "671660189209987e7e7f81ce1d96b932c72657264d95bae87d36a1552ccf5545",
+      "stage": "R6"
+    },
+    {
+      "attestation": "review/ATTESTATION-DSH-R7R2-20261212.md",
+      "attestation_sha256": "ce45e88c04ee7d3032f4837ccd026c383557aa00f36f28a2305a36e7c65be447",
+      "dsh_accepted": true,
+      "package": "PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip",
+      "package_sha256": "fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5",
+      "scope": "human close/reoffer and process-local concurrent atomicity",
+      "signed_report": "review/DSH-R7R2-REVIEW-20261212.md",
+      "signed_report_sha256": "bf9fb05c524f3aaf01d92e64844ba034676b976bca72bc51fb0d0a8f8d5837cd",
+      "stage": "R7R2"
+    }
+  ],
+  "third_party_review": "PENDING"
+}

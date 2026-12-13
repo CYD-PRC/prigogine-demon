@@ -1,0 +1,4229 @@
+diff --git a/.gitignore b/.gitignore
+index 5f50fdd..7020a61 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,3 +1,10 @@
+ __pycache__/
+ *.pyc
+ *.lock
++**/_data/
++**/tests_append/
++examples/_demo_data/
++**/segments/
++build/
++dist/
++*.egg-info/
+diff --git a/AGENTS.md b/AGENTS.md
+index 56d3952..2372d89 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -48,7 +48,7 @@
+ 
+ ## 4. 工作区纪律
+ 
+-- 工作区是普通目录，目前不是 git 仓库。原章程说“交接以提交号为准”；这里没有提交，**以 `MANIFEST.sha256` 的逐文件哈希为锚**。
++- GitHub 仓库已经有提交，但已签字基线的同一性仍以 `MANIFEST-R7R2.sha256` 的逐文件哈希为准，提交号不替代这份清单。
+ - 文件所有权：Kimi 拥有 `prigogine-demon/**`；DeepSeek 只在 `review/**` 下新增文件；第三方复核件放 `review/third-party/**`。
+ - 交接产物参照原章程第 3 节，改写为本项目的形式：
+   1. 范围：这一轮改了什么、没改什么。
+diff --git a/HANDOVER.md b/HANDOVER.md
+index 66b10d8..ddfc3d0 100644
+--- a/HANDOVER.md
++++ b/HANDOVER.md
+@@ -1,101 +1,11 @@
+-# 交接：普利高津妖躯体原型（截至切片 40）
++# 当前交接指针
+ 
+-交接时间：2026-12-11（Asia/Shanghai）
+-交出方：Grok Bot（Haro）
+-接收方：Kimi 施工，DeepSeek 审计，Grok Bot 与用户做第三方复核
++R12 尚未经 DeepSeek 审计签字，不表示全项目完成，不构成上线许可，未部署。
+ 
+-## 1. 范围
++- 切片 40 原始交接：`HANDOVER-20261211-slice40.md`（原样归档，正文未改）。
++- 已签字累计基线：`HANDOVER-CURRENT-20261212.md`。
++- 当前逐文件哈希锚点：`MANIFEST-R7R2.sha256`。
++- 签字链索引：`SIGNED-CHAIN-VERIFY.json`、`CUMULATIVE-REVIEW-INDEX.json`。
++- R12 送审材料：`REVIEW-REQUEST-R12.md`、`MANIFEST-R12.sha256`。
+ 
+-这是在 Grok Bot 的电脑上并行开发的 Python 原型，用来把 entropy-runtime 从拉普拉斯妖（全状态、可逆对账、单一中心）改成普利高津妖（开放系统，靠不可逆流动维持秩序）。线上 A/B/C 没有改动，原型也没有部署。
+-
+-本轮只做交接，没有改原型代码。切片 40 之后计划的下一步（分段里出现坏行或没写完的最后一行时，按无法确认处理）**没有开始**。
+-
+-## 2. 目录
+-
+-- `AGENTS.md`：本工作区的协作章程。
+-- `HANDOVER.md`：本文件。
+-- `MANIFEST.sha256`：逐文件 sha256，交接的同一性以此为准。
+-- `prigogine-demon/`：原型全部源码、测试、说明。
+-  - `prigogine/`：内核（事件流、派生状态、档位、躯体循环、本地躯体、缺席边界）。
+-  - `audit_chain/`：审计链（流式校验、增量追加、带审计的决定、Merkle 前缀、对账、旁路流）及测试。
+-  - `followers/`：跟随者流式读取的改造（针对 B 上 follower 日志过大导致的内存耗尽）及测试。
+-  - `tests/`：躯体原型测试。
+-  - `examples/demo_tick.py`：演示脚本。
+-  - `DESIGN.md`、`README.md`、各 `NOTE-*.md`：设计与每个切片的说明。
+-- `reference/`：entropy-runtime 现状清单（`INVENTORY.md`、`PROGRESS-20261210.md`、`BC-20261210.md`）和原协作章程副本。
+-
+-没有包含的东西：运行测试时生成的数据（`audit_chain/_data`、`audit_chain/tests_append`、`followers/*/_data`，约 1.6 GB，测试会自己重新生成）、`__pycache__`、各切片的备份目录、从服务器拷下来的源码副本。
+-
+-## 3. 已完成的内容（按切片）
+-
+-- 事件流只追加；读取不会重建缺失的存储；分段目录缺失或为空都算同伴缺席。
+-- 档位只由链上的 `GEAR_SWITCH` 推导，并与顶层 `current_gear` 交叉核对，不一致即未知并拒绝。躯体不能写权威事件；本地档位和事件流里的 `gear.set` 都不授权。
+-- 同伴之间的观察不回声；缺席只在边界变化时记录。
+-- 工作以 `work.offer` / `work.intake` 流动，没有中心、没有法定人数、没有围栏。
+-- 切片 33：结果以 `work.result` 流回发送方，发送方记一次 `work.result.seen`；结果不授权。
+-- 切片 34：一项同伴工作只决定一次。
+-- 切片 35：已取出但没有结局的工作，在每轮结束时补出结局；已经决定过的只补结果，从未决定的再决定一次。
+-- 切片 36：切片 35 之前的旧审计决定没有工作编号。可能属于这项工作的旧记录会让补写跳过，不再决定。
+-- 切片 37：这类认不出的孤儿得到一条明确结局 `unconfirmable`，流回发送方。
+-- 切片 38：工作内容重建不出来的孤儿，只要 `work.pulled` 写明发送方，就得到 `item_unknown` 结局；已能判定决定过的，写真实结局。
+-- 切片 39：旧记录只有在别的记录证明它属于另一项工作时才被排除；归属不明或冲突时仍为 `unconfirmable`。
+-- 切片 40：补写时的审计扫描只读地覆盖基底文件 `events.json`。基底读不到、截断或格式错误时按无法确认处理，本轮跳过，不再决定。
+-
+-## 4. 自跑结果（在交接副本上，Linux，Python 3.13.5）
+-
+-```
+-cd prigogine-demon
+-python3 -m unittest discover -s tests
+-  Ran 240 tests ... OK
+-cd audit_chain && python3 -m unittest discover
+-  Ran 129 tests ... OK
+-cd .. && python3 examples/demo_tick.py
+-  ALL CHECKS PASSED
+-cd followers
+-python3 -m unittest discover -s tests
+-  Ran 9 tests ... OK
+-python3 -m unittest discover -s real_apply -p 'test_*.py'
+-  Ran 6 tests ... OK
+-python3 -m unittest discover -s proof_window -p 'test_*.py'
+-  Ran 7 tests ... OK
+-```
+-
+-这些是交出方自己跑的结果，按写验分离，不能当作审计签字。Windows 上没有跑过。
+-
+-## 4a. Windows 上的试跑（交接后在 `D:\Prigogine’s demon` 实测，Python 3.14.4）
+-
+-原型依赖 POSIX 专用模块，**在 Windows 原生 Python 上跑不起来**：
+-
+-```
+-python -m unittest discover -s tests
+-  Ran 198 tests ... FAILED (errors=80)     多数为 ModuleNotFoundError: No module named 'fcntl'
+-cd audit_chain && python -m unittest discover
+-  Ran 26 tests ... FAILED (errors=13)      No module named 'fcntl'
+-python examples/demo_tick.py
+-  ModuleNotFoundError: No module named 'fcntl'（incremental_append.py 第 22 行）
+-cd followers
+-python -m unittest discover -s tests
+-  Ran 9 tests ... OK
+-python -m unittest discover -s real_apply -p 'test_*.py'
+-  FAILED (errors=1)                        No module named 'resource'
+-python -m unittest discover -s proof_window -p 'test_*.py'
+-  FAILED (errors=1)                        No module named 'resource'
+-```
+-
+-另有一处 `os.geteuid` 在 Windows 上不存在。审计链用 `fcntl` 做文件锁。要在这台机器上复算，需要 WSL 或 Linux；或者由 Kimi 把文件锁改成跨平台实现，改完由 DeepSeek 审计。本轮交接没有改代码。
+-
+-## 5. 已知缺口
+-
+-- 分段读取器会跳过坏行和没有换行的最后一行，损坏的分段行可能藏住一条决定，导致第二次决定。这是计划中的下一步，尚未开始。
+-- 审计扫描不校验哈希链。基底若被换成另一个格式正确的文件，只会读它的内容。
+-- 曾经有决定的基底如果被删除，会被当作“没有基底”，那些决定看不到。
+-- 本地工作的旧拒绝，以及没有任何关联记录的旧决定，仍会让孤儿得到 `unconfirmable`。
+-- 发送方对 `unconfirmable` / `item_unknown` 没有后续处理。
+-- 接收方或发送方自己的流被清空时，本地记忆随之丢失，可能再次接收或再次记录。没有中心账本。
+-- 同一进程内的代码仍可伪造 `from_body` 或写入者角色，按已定决定不追。
+-- 原型依赖 `fcntl`、`resource`、`os.geteuid`，Windows 原生 Python 无法运行大部分测试（见 4a）。
+-- 审计扫描是线性的。132 MB 基底加 64 MB 分段时，每次补写孤儿约 3.3 秒。
+-
+-## 6. 建议的下一步
+-
+-先由 DeepSeek 审计切片 31 到 40 的实现，重点是“不会第二次决定”和“结果不授权”。之后由 Kimi 接着做分段坏行那一步。
++R7R2 候选记录中的 `deepseek_signed=false` 是送审时状态；R7R2 的实际 ACCEPT 以 `review/DSH-R7R2-REVIEW-20261212.md` 及对应状态单为准。R7 初版未签字，谱系保留。
+diff --git a/README.md b/README.md
+index bf04b5b..51e382e 100644
+--- a/README.md
++++ b/README.md
+@@ -2,9 +2,9 @@
+ 
+ 本人未部署。这里仍是原型状态。
+ 
+-这是与线上 A、B、C 并行的 Python 原型，不是生产系统，也没有替换现有的 SMMB。
++这是与线上 A、B、C 并行的 Python 原型，不是生产系统，也没有替换现有的 SMMB。R8 尚未经 DeepSeek 审计签字，不构成上线许可。
+ 
+-本仓库对应 2026-12-12 累计验收基线所固定的原型，已签字阶段为 R1、R2、R3、R4、R5、R6、R7R2。该基线用于后续对照，不表示全项目完成，也不构成上线许可。
++本仓库对应 2026-12-12 累计验收基线所固定的原型。已签字阶段为 R1、R2、R3、R4、R5、R6、R7R2；分段签字不表示全项目完成，也不构成上线许可。
+ 
+ ## 状态
+ 
+@@ -13,16 +13,42 @@
+ - 未部署到 A、B、C
+ - 不连接、不修改线上 entropy-runtime
+ 
++## 签字件索引
++
++| 阶段 | DSH 签字报告 | 状态单 |
++|---|---|---|
++| R1 | `review/DSH-R1-REVIEW-20261211.md` | `review/ATTESTATION-DSH-R1-20261211.md` |
++| R2 | `review/DSH-R2-REVIEW-20261211.md` | `review/ATTESTATION-DSH-R2-20261211.md` |
++| R3 | `review/DSH-R3-REVIEW-20261212.md` | `review/ATTESTATION-DSH-R3-20261212.md` |
++| R4 | `review/DSH-R4-REVIEW-20261212.md` | `review/ATTESTATION-DSH-R4-20261212.md` |
++| R5 | `review/DSH-R5-REVIEW-20261212.md` | `review/ATTESTATION-DSH-R5-20261212.md` |
++| R6 | `review/DSH-R6-REVIEW-20261212.md` | `review/ATTESTATION-DSH-R6-20261212.md` |
++| R7R2 | `review/DSH-R7R2-REVIEW-20261212.md` | `review/ATTESTATION-DSH-R7R2-20261212.md` |
++
++累计索引：`HANDOVER-CURRENT-20261212.md`、`SIGNED-CHAIN-VERIFY.json`、`CUMULATIVE-REVIEW-INDEX.json`。
++
++`VERIFICATION-R7R2.json` 是施工方送审时的候选记录；签字结论以 `review/` 中的 DSH 签字件为准。R7 初版未签字，其 `review/DSH-R7-REVIEW-20261212.md` 与状态单保留作为失败谱系。
++
+ ## 内容
+ 
+ - `prigogine-demon/`：并行 Python 原型的源码、测试和说明
+-- `AGENTS.md`、`HANDOVER.md`：协作章程与交接说明
++- `AGENTS.md`、`HANDOVER.md`：协作章程与当前交接指针
+ - `review/`：审计记录
+ - `reference/`：重构起点的只读现状清单
+ 
+ ## 本地测试
+ 
++完整回归以 Linux 为准。原型依赖 POSIX 的 `fcntl`、`resource` 和 `os.geteuid`；Windows 原生 Python 无法运行大部分测试。
++
+ ```bash
+ cd prigogine-demon
+ python3 -m unittest discover -s tests -v
+ ```
++
++## 已知缺口
++
++- 跨进程锁与操作者协调仍未完成；进程内 RLock 不替代一条链一个写入者。
++- `human_initiated` 只是角色标签，不是身份认证。
++- 当前没有许可证；本轮未新增或代选 LICENSE。
++- 打包已覆盖 `prigogine`、`audit_chain` 和 `followers`；audit_chain 基准工具清理与隔离安装导入验证待 R12 审计。
++- Windows 原生 Python 仍不能运行大部分测试。
+diff --git a/prigogine-demon/prigogine/event_stream.py b/prigogine-demon/prigogine/event_stream.py
+index 3acbcf0..83931e1 100644
+--- a/prigogine-demon/prigogine/event_stream.py
++++ b/prigogine-demon/prigogine/event_stream.py
+@@ -19,6 +19,18 @@ from typing import Any, Iterator, Optional
+ 
+ DEFAULT_SEGMENT_MAX_BYTES = 1_048_576  # 1 MiB soft cap per segment
+ 
++# Process-local writer locks shared by every EventStream for the same resolved root.
++# This is deliberately not a cross-process lock: external writers still follow the
++# one-writer-per-chain rule. Callers must acquire tick locks before this write lock.
++_WRITE_LOCKS: dict[str, threading.RLock] = {}
++_WRITE_LOCKS_GUARD = threading.Lock()
++
++
++def _write_lock_for(root: Path | str) -> threading.RLock:
++    key = os.path.normcase(str(Path(root).resolve()))
++    with _WRITE_LOCKS_GUARD:
++        return _WRITE_LOCKS.setdefault(key, threading.RLock())
++
+ 
+ @dataclass(frozen=True)
+ class Event:
+@@ -75,7 +87,7 @@ class EventStream:
+         self.root = Path(root)
+         self.segments_dir = self.root / "segments"
+         self.segment_max_bytes = int(segment_max_bytes)
+-        self._lock = threading.RLock()
++        self._lock = _write_lock_for(self.root)
+ 
+     # --- path helpers -------------------------------------------------
+ 
+diff --git a/prigogine-demon/prigogine/local_bodies.py b/prigogine-demon/prigogine/local_bodies.py
+index 32f77ab..ecab121 100644
+--- a/prigogine-demon/prigogine/local_bodies.py
++++ b/prigogine-demon/prigogine/local_bodies.py
+@@ -303,6 +303,7 @@ class LocalBody:
+             local_body_stream=True,
+         )
+         self.side_current = None  # slice 24: set by bind_audit
++        self._review_index = None  # R8: discardable resolution index, never authority
+         self.audit_writer_role = None  # slice 26
+         if self.audit_decider is not None:  # slice 26: constructed already bound
+             self._use_body_role_audit()
+@@ -325,6 +326,15 @@ class LocalBody:
+     # --- peer exchange ------------------------------------------------
+ 
+     def pull_peers(self) -> list[dict[str, Any]]:
++        """Run peer scanning and all own-stream writes in one tick critical section.
++
++        Lock order is tick lock -> EventStream write lock. The tick lock is reentrant,
++        so LocalBody.tick and human review can compose it without reversing the order.
++        """
++        with self.loop._tick_lock:
++            return self._pull_peers_unlocked()
++
++    def _pull_peers_unlocked(self) -> list[dict[str, Any]]:
+         """Incremental read of each peer's new tail; record into *own* stream.
+ 
+         Missing peer -> append peer.absent only on the absence edge (slice 29),
+@@ -568,6 +578,20 @@ class LocalBody:
+         action: str = "observe",
+         claimed_gear: Any = None,
+         detail: Optional[dict[str, Any]] = None,
++    ) -> Event:
++        """Append one offer in the same tick critical section used by other writers."""
++        with self.loop._tick_lock:
++            return self._offer_work_unlocked(
++                work_id, action=action, claimed_gear=claimed_gear, detail=detail,
++            )
++
++    def _offer_work_unlocked(
++        self,
++        work_id: Any,
++        *,
++        action: str = "observe",
++        claimed_gear: Any = None,
++        detail: Optional[dict[str, Any]] = None,
+     ) -> Event:
+         """Append work.offer to *this* body's own append-only stream.
+ 
+@@ -592,6 +616,71 @@ class LocalBody:
+         self.state.catch_up(self.stream)
+         return ev
+ 
++    def _review_signature(self) -> tuple:
++        """Read-only identity of the stream used to validate the discardable index."""
++        signature = []
++        for path in self.stream._segment_paths():
++            stat = path.stat()
++            signature.append((path.name, stat.st_dev, stat.st_ino,
++                              stat.st_size, stat.st_mtime_ns))
++        return tuple(signature)
++
++    @staticmethod
++    def _review_parts_valid(parts: dict) -> bool:
++        if set(parts) != {"review", "resolved", "offer"}:
++            return False
++        review = parts.get("review")
++        resolved = parts.get("resolved")
++        offer = parts.get("offer")
++        if review is not None and review.kind != WORK_REVIEW_REQUIRED_KIND:
++            return False
++        if resolved is not None:
++            if resolved.kind != WORK_REVIEW_RESOLVED_KIND:
++                return False
++            if resolved.payload.get("status") not in ("closed", "reoffered"):
++                return False
++        if offer is not None and offer.kind != WORK_OFFER_KIND:
++            return False
++        return True
++
++    def _review_parts(self, target: str) -> dict:
++        """Return review/resolution/offer from a validated discardable index or stream."""
++        cached = self._review_index
++        if cached is not None:
++            signature, entries = cached
++            if signature == self._review_signature() and target in entries:
++                parts = entries[target]
++                if self._review_parts_valid(parts):
++                    return parts
++            self._review_index = None
++
++        # A full rescan is required only when the index is missing, stale or suspect.
++        for _attempt in range(2):
++            signature = self._review_signature()
++            entries = {}
++            for event, _seg, _off in self.stream.iter_events():
++                payload = event.payload if isinstance(event.payload, dict) else {}
++                if event.kind == WORK_REVIEW_REQUIRED_KIND:
++                    key = event.event_id
++                elif event.kind == WORK_REVIEW_RESOLVED_KIND:
++                    key = str(payload.get("review_event_id"))
++                elif event.kind == WORK_OFFER_KIND and payload.get("review_event_id") is not None:
++                    key = str(payload.get("review_event_id"))
++                else:
++                    continue
++                parts = entries.setdefault(key, {"review": None, "resolved": None, "offer": None})
++                if event.kind == WORK_REVIEW_REQUIRED_KIND:
++                    parts["review"] = event
++                elif event.kind == WORK_REVIEW_RESOLVED_KIND:
++                    parts["resolved"] = event
++                else:
++                    parts["offer"] = event
++            if signature == self._review_signature():
++                self._review_index = (signature, entries)
++                return entries.get(target, {"review": None, "resolved": None, "offer": None})
++            self._review_index = None
++        raise EventStreamIntegrityError(self.stream.root, 0, "review_index_changed_during_scan")
++
+     def human_resolve_review(
+         self,
+         review_event_id: str,
+@@ -627,20 +716,10 @@ class LocalBody:
+         target = str(review_event_id or "").strip()
+         if not target or resolution not in ("close", "reoffer"):
+             return {"status": "invalid_request", "fenced": False}
+-        review = None
+-        resolved = None
+-        existing_offer = None
+-        for event, _seg, _off in self.stream.iter_events():
+-            payload = event.payload if isinstance(event.payload, dict) else {}
+-            if event.kind == WORK_REVIEW_REQUIRED_KIND and event.event_id == target:
+-                review = event
+-            elif (event.kind == WORK_REVIEW_RESOLVED_KIND
+-                  and str(payload.get("review_event_id")) == target):
+-                resolved = event
+-            elif (event.kind == WORK_OFFER_KIND
+-                  and str(payload.get("review_event_id")) == target
+-                  and existing_offer is None):
+-                existing_offer = event
++        parts = self._review_parts(target)
++        review = parts["review"]
++        resolved = parts["resolved"]
++        existing_offer = parts["offer"]
+         if review is None:
+             return {"status": "not_found", "review_event_id": target, "fenced": False}
+         if resolved is not None:
+@@ -1181,18 +1260,19 @@ class LocalBody:
+     # --- tick ---------------------------------------------------------
+ 
+     def tick(self) -> dict[str, Any]:
+-        """One body step: exchange peer tails, then own upstream/auth loop.
++        """One body step under the shared tick lock: peers first, then own loop.
+ 
+-        Order: peers first (open exchange), then own pull. Neither step can
+-        fence this body or any other. Peer claims never authorize.
++        Peer exchange and own upstream/auth share one critical section, so another
++        LocalBody cannot interleave an offer between pull_peers and loop.tick.
+         """
+-        peer_results = self.pull_peers()
+-        own = self.loop.tick()
+-        out = dict(own)
+-        out["body_id"] = self.body_id
+-        out["peers"] = peer_results
+-        out["fenced"] = False  # hard: multi-body never introduces a fence
+-        return out
++        with self.loop._tick_lock:
++            peer_results = self.pull_peers()
++            own = self.loop.tick()
++            out = dict(own)
++            out["body_id"] = self.body_id
++            out["peers"] = peer_results
++            out["fenced"] = False  # hard: multi-body never introduces a fence
++            return out
+ 
+     def run(self, ticks: int = 1) -> list[dict[str, Any]]:
+         return [self.tick() for _ in range(int(ticks))]
+diff --git a/prigogine-demon/pyproject.toml b/prigogine-demon/pyproject.toml
+index d2a9c9b..e52d563 100644
+--- a/prigogine-demon/pyproject.toml
++++ b/prigogine-demon/pyproject.toml
+@@ -4,5 +4,9 @@ version = "0.1.0"
+ description = "Parallel Prigogine-demon body kernel prototype"
+ requires-python = ">=3.10"
+ 
++[tool.setuptools]
++py-modules = ["smmb_mind_contract", "streaming_apply"]
++
+ [tool.setuptools.packages.find]
+-include = ["prigogine*"]
++include = ["prigogine*", "audit_chain*", "followers*"]
++namespaces = true
+diff --git a/prigogine-demon/tests/test_human_review_resolution_r7.py b/prigogine-demon/tests/test_human_review_resolution_r7.py
+index caedbf5..9750e61 100644
+--- a/prigogine-demon/tests/test_human_review_resolution_r7.py
++++ b/prigogine-demon/tests/test_human_review_resolution_r7.py
+@@ -189,9 +189,10 @@ class HumanReviewResolutionTests(unittest.TestCase):
+         results = self._concurrent_resolve(review, "close", "reoffer")
+         statuses = sorted(r["status"] for r in results)
+         self.assertIn("already_resolved", statuses)
+-        self.assertTrue(statuses[1] in ("closed", "reoffered"))
+         resolved = _events(self.a, RESOLVED)
+         self.assertEqual(len(resolved), 1)
++        winner = next(r for r in results if r["status"] != "already_resolved")
++        self.assertEqual(winner["status"], resolved[0].payload["status"])
+         expected_offers = 2 if resolved[0].payload["status"] == "reoffered" else 1
+         self.assertEqual(len(_events(self.a, "work.offer")), expected_offers)
+ 
+--- /dev/null
++++ b/CUMULATIVE-REVIEW-INDEX.json
+@@ -0,0 +1,108 @@
++{
++  "boundaries": [
++    "no independent cryptographic trust root",
++    "no cross-process lock or operator identity authentication",
++    "no automatic reoffer or bulk review coordination",
++    "own-stream deletion and Windows POSIX dependencies remain"
++  ],
++  "current_manifest": "MANIFEST-R7R2.sha256",
++  "current_manifest_sha256": "8cdff73a22091577ef0777eea5d211512c9ce9d0905f36dc2dc20ec3e7a0f2ec",
++  "current_package": "PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip",
++  "current_package_sha256": "fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5",
++  "current_prototype_files": 146,
++  "final_tests": {
++    "audit_chain": 129,
++    "demo": "ALL CHECKS PASSED",
++    "followers": [
++      9,
++      6,
++      7
++    ],
++    "tests": 284
++  },
++  "original_d_workspace_modified": false,
++  "production_deployed": false,
++  "project_complete": false,
++  "result": "READY_FOR_THIRD_PARTY_REVIEW_PROJECT_NOT_COMPLETE",
++  "schema": "prigogine.cumulative-third-party-review.v1",
++  "stages": [
++    {
++      "attestation": "review/ATTESTATION-DSH-R1-20261211.md",
++      "attestation_sha256": "1ab18412e66069a2d107bec482954de82ce300d2bd6279d2e5d9b169786f498b",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-RECOVERY-R1-20261211.zip",
++      "package_sha256": "6fcf813e944064ebe43ad6d1243d6a5bdf3d4787a15d061c966518d8bf1a1be0",
++      "scope": "decision/completion binding, process-local tick and bad-line integrity",
++      "signed_report": "review/DSH-R1-REVIEW-20261211.md",
++      "signed_report_sha256": "199690d3e3e6990539cac1fba2bbbfd2a7f2e3e56e65c74c196a815b72ae483d",
++      "stage": "R1"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R2-20261211.md",
++      "attestation_sha256": "f992cfd0b05d83eda7a8e726b4facaef10c1e59ec25e9e22f215f784d6669496",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-RECOVERY-R2-20261211.zip",
++      "package_sha256": "fa340ea563f8ee48347e8678fbd048a19ed85796145b7807758419002b51d020",
++      "scope": "read-only self/prev hash and compact records",
++      "signed_report": "review/DSH-R2-REVIEW-20261211.md",
++      "signed_report_sha256": "2c067177a3a8f339664b9a1242a4760b42ce08b7bd0858b841fb524dcbce14bd",
++      "stage": "R2"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R3-20261212.md",
++      "attestation_sha256": "12ed657e3f059b05b6f3c361fe43cd9fa3ee48abff2035043ab39e8c67195d39",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-RECOVERY-R3-20261211.zip",
++      "package_sha256": "778eeda566eb49b9b38eb11cdc2346127a2aa2137bd711c25865bafca247c17e",
++      "scope": "visible middle event_id gaps",
++      "signed_report": "review/DSH-R3-REVIEW-20261212.md",
++      "signed_report_sha256": "d05635195467db1fd264bc80ee3aa49255a55d56b11c367b1306bc61bebacf1e",
++      "stage": "R3"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R4-20261212.md",
++      "attestation_sha256": "cb3a7e63ecf6cc898444ab180e4e86063ac5f7f124dc6d41b3e528fee81c959f",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-RECOVERY-R4-20261212.zip",
++      "package_sha256": "482b47633d57d53e4aa0369c593dd56a2fccd88b2076d3f59db2daa978a53dbe",
++      "scope": "optional appender checkpoint count/tail anchor",
++      "signed_report": "review/DSH-R4-REVIEW-20261212.md",
++      "signed_report_sha256": "96cc5928862dada67dee4eda5942bfcb7f1619a803c601266c0fb02faa13a5df",
++      "stage": "R4"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R5-20261212.md",
++      "attestation_sha256": "b133485dd71b60e1057e0812d4bdcc3b42cb9522e6665134a98cded4ef690566",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-SENDER-REVIEW-R5-20261212.zip",
++      "package_sha256": "49954ef6566663d68a0d689b2cba6b2d69f7b38143eb0bfe18d126fa9eb8efbe",
++      "scope": "manual review records and failure recovery",
++      "signed_report": "review/DSH-R5-REVIEW-20261212.md",
++      "signed_report_sha256": "8185310e459c3fabe0b54808805ebc3c64de1b0761327dd4748927bb24ef8409",
++      "stage": "R5"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R6-20261212.md",
++      "attestation_sha256": "dd8ef843b3fbd20a828971c2047ba4f792d3c006e419cb531064d2a709e66455",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-SENDER-BACKFILL-R6-20261212.zip",
++      "package_sha256": "9966edd38f11c33250295e9445d6a3250650abb9de0ed9e26ccff7ee552e4d9a",
++      "scope": "active own-seen review backfill",
++      "signed_report": "review/DSH-R6-REVIEW-20261212.md",
++      "signed_report_sha256": "671660189209987e7e7f81ce1d96b932c72657264d95bae87d36a1552ccf5545",
++      "stage": "R6"
++    },
++    {
++      "attestation": "review/ATTESTATION-DSH-R7R2-20261212.md",
++      "attestation_sha256": "ce45e88c04ee7d3032f4837ccd026c383557aa00f36f28a2305a36e7c65be447",
++      "dsh_accepted": true,
++      "package": "PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip",
++      "package_sha256": "fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5",
++      "scope": "human close/reoffer and process-local concurrent atomicity",
++      "signed_report": "review/DSH-R7R2-REVIEW-20261212.md",
++      "signed_report_sha256": "bf9fb05c524f3aaf01d92e64844ba034676b976bca72bc51fb0d0a8f8d5837cd",
++      "stage": "R7R2"
++    }
++  ],
++  "third_party_review": "PENDING"
++}
+--- /dev/null
++++ b/HANDOVER-20261211-slice40.md
+@@ -0,0 +1,101 @@
++# 交接：普利高津妖躯体原型（截至切片 40）
++
++交接时间：2026-12-11（Asia/Shanghai）
++交出方：Grok Bot（Haro）
++接收方：Kimi 施工，DeepSeek 审计，Grok Bot 与用户做第三方复核
++
++## 1. 范围
++
++这是在 Grok Bot 的电脑上并行开发的 Python 原型，用来把 entropy-runtime 从拉普拉斯妖（全状态、可逆对账、单一中心）改成普利高津妖（开放系统，靠不可逆流动维持秩序）。线上 A/B/C 没有改动，原型也没有部署。
++
++本轮只做交接，没有改原型代码。切片 40 之后计划的下一步（分段里出现坏行或没写完的最后一行时，按无法确认处理）**没有开始**。
++
++## 2. 目录
++
++- `AGENTS.md`：本工作区的协作章程。
++- `HANDOVER.md`：本文件。
++- `MANIFEST.sha256`：逐文件 sha256，交接的同一性以此为准。
++- `prigogine-demon/`：原型全部源码、测试、说明。
++  - `prigogine/`：内核（事件流、派生状态、档位、躯体循环、本地躯体、缺席边界）。
++  - `audit_chain/`：审计链（流式校验、增量追加、带审计的决定、Merkle 前缀、对账、旁路流）及测试。
++  - `followers/`：跟随者流式读取的改造（针对 B 上 follower 日志过大导致的内存耗尽）及测试。
++  - `tests/`：躯体原型测试。
++  - `examples/demo_tick.py`：演示脚本。
++  - `DESIGN.md`、`README.md`、各 `NOTE-*.md`：设计与每个切片的说明。
++- `reference/`：entropy-runtime 现状清单（`INVENTORY.md`、`PROGRESS-20261210.md`、`BC-20261210.md`）和原协作章程副本。
++
++没有包含的东西：运行测试时生成的数据（`audit_chain/_data`、`audit_chain/tests_append`、`followers/*/_data`，约 1.6 GB，测试会自己重新生成）、`__pycache__`、各切片的备份目录、从服务器拷下来的源码副本。
++
++## 3. 已完成的内容（按切片）
++
++- 事件流只追加；读取不会重建缺失的存储；分段目录缺失或为空都算同伴缺席。
++- 档位只由链上的 `GEAR_SWITCH` 推导，并与顶层 `current_gear` 交叉核对，不一致即未知并拒绝。躯体不能写权威事件；本地档位和事件流里的 `gear.set` 都不授权。
++- 同伴之间的观察不回声；缺席只在边界变化时记录。
++- 工作以 `work.offer` / `work.intake` 流动，没有中心、没有法定人数、没有围栏。
++- 切片 33：结果以 `work.result` 流回发送方，发送方记一次 `work.result.seen`；结果不授权。
++- 切片 34：一项同伴工作只决定一次。
++- 切片 35：已取出但没有结局的工作，在每轮结束时补出结局；已经决定过的只补结果，从未决定的再决定一次。
++- 切片 36：切片 35 之前的旧审计决定没有工作编号。可能属于这项工作的旧记录会让补写跳过，不再决定。
++- 切片 37：这类认不出的孤儿得到一条明确结局 `unconfirmable`，流回发送方。
++- 切片 38：工作内容重建不出来的孤儿，只要 `work.pulled` 写明发送方，就得到 `item_unknown` 结局；已能判定决定过的，写真实结局。
++- 切片 39：旧记录只有在别的记录证明它属于另一项工作时才被排除；归属不明或冲突时仍为 `unconfirmable`。
++- 切片 40：补写时的审计扫描只读地覆盖基底文件 `events.json`。基底读不到、截断或格式错误时按无法确认处理，本轮跳过，不再决定。
++
++## 4. 自跑结果（在交接副本上，Linux，Python 3.13.5）
++
++```
++cd prigogine-demon
++python3 -m unittest discover -s tests
++  Ran 240 tests ... OK
++cd audit_chain && python3 -m unittest discover
++  Ran 129 tests ... OK
++cd .. && python3 examples/demo_tick.py
++  ALL CHECKS PASSED
++cd followers
++python3 -m unittest discover -s tests
++  Ran 9 tests ... OK
++python3 -m unittest discover -s real_apply -p 'test_*.py'
++  Ran 6 tests ... OK
++python3 -m unittest discover -s proof_window -p 'test_*.py'
++  Ran 7 tests ... OK
++```
++
++这些是交出方自己跑的结果，按写验分离，不能当作审计签字。Windows 上没有跑过。
++
++## 4a. Windows 上的试跑（交接后在 `D:\Prigogine’s demon` 实测，Python 3.14.4）
++
++原型依赖 POSIX 专用模块，**在 Windows 原生 Python 上跑不起来**：
++
++```
++python -m unittest discover -s tests
++  Ran 198 tests ... FAILED (errors=80)     多数为 ModuleNotFoundError: No module named 'fcntl'
++cd audit_chain && python -m unittest discover
++  Ran 26 tests ... FAILED (errors=13)      No module named 'fcntl'
++python examples/demo_tick.py
++  ModuleNotFoundError: No module named 'fcntl'（incremental_append.py 第 22 行）
++cd followers
++python -m unittest discover -s tests
++  Ran 9 tests ... OK
++python -m unittest discover -s real_apply -p 'test_*.py'
++  FAILED (errors=1)                        No module named 'resource'
++python -m unittest discover -s proof_window -p 'test_*.py'
++  FAILED (errors=1)                        No module named 'resource'
++```
++
++另有一处 `os.geteuid` 在 Windows 上不存在。审计链用 `fcntl` 做文件锁。要在这台机器上复算，需要 WSL 或 Linux；或者由 Kimi 把文件锁改成跨平台实现，改完由 DeepSeek 审计。本轮交接没有改代码。
++
++## 5. 已知缺口
++
++- 分段读取器会跳过坏行和没有换行的最后一行，损坏的分段行可能藏住一条决定，导致第二次决定。这是计划中的下一步，尚未开始。
++- 审计扫描不校验哈希链。基底若被换成另一个格式正确的文件，只会读它的内容。
++- 曾经有决定的基底如果被删除，会被当作“没有基底”，那些决定看不到。
++- 本地工作的旧拒绝，以及没有任何关联记录的旧决定，仍会让孤儿得到 `unconfirmable`。
++- 发送方对 `unconfirmable` / `item_unknown` 没有后续处理。
++- 接收方或发送方自己的流被清空时，本地记忆随之丢失，可能再次接收或再次记录。没有中心账本。
++- 同一进程内的代码仍可伪造 `from_body` 或写入者角色，按已定决定不追。
++- 原型依赖 `fcntl`、`resource`、`os.geteuid`，Windows 原生 Python 无法运行大部分测试（见 4a）。
++- 审计扫描是线性的。132 MB 基底加 64 MB 分段时，每次补写孤儿约 3.3 秒。
++
++## 6. 建议的下一步
++
++先由 DeepSeek 审计切片 31 到 40 的实现，重点是“不会第二次决定”和“结果不授权”。之后由 Kimi 接着做分段坏行那一步。
+--- /dev/null
++++ b/HANDOVER-CURRENT-20261212.md
+@@ -0,0 +1,78 @@
++# Prigogine’s demon 累计交接：R1–R6、R7R2 已分段验收
++
++日期：2026-12-12
++
++## 当前结论
++
++```text
++原型文件基线             146
++DSH 已签字阶段           R1、R2、R3、R4、R5、R6、R7R2
++第三方累计复核           待进行
++全项目完成               不声明
++生产部署                 无
++原始 D 盘工作区           未修改
++```
++
++本交接把已签字切片固化成一个可复核基线，不将分段 ACCEPT 扩大为全链真实性、跨进程安全或全项目完成。
++
++## 阶段范围
++
++| 阶段 | 已签字范围 |
++|---|---|
++| R1 | 跨 item/body 决定绑定、done 链接、own+blocking、进程内 tick 锁、坏行 fail-closed |
++| R2 | 恢复扫描 self-hash／prev_hash、紧凑记录、旧 base fixture、45 万事件性能 |
++| R3 | 可见中间 event_id 空洞检测 |
++| R4 | checkpoint 存在时的只读事件计数与尾哈希锚点 |
++| R5 | unconfirmable/item_unknown 人工待办、顺序、失败恢复、去重、非 offer／非授权 |
++| R6 | 自有流旧 seen 主动回填，不依赖同伴重读 |
++| R7R2 | 人工关闭／重发及进程内同 stream root 并发原子性 |
++
++R7 初版因并发双 resolution 未签字；R7R2 修复后签字。两份审计谱系均保留。
++
++## 当前最终回归（DSH 独立复算）
++
++```text
++tests                  284/284 OK（1 项既有跳过）
++audit_chain            129/129 OK
++demo                   ALL CHECKS PASSED
++followers              9/9、6/6、7/7 OK
++R7R2 顺序＋并发定向     9/9 OK
++```
++
++带锚 45 万事件性能由 DSH 在 R4 独立复算：
++
++```text
++events                 450,000
++elapsed_s              12.497213
++max_rss_kib            189,000
++RLIMIT_AS              512 MiB
++source_unchanged       true
++anchor_present         true
++anchor_unchanged       true
++```
++
++## 当前包与清单
++
++```text
++PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip
++SHA-256 fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5
++
++MANIFEST-R7R2.sha256
++SHA-256 8cdff73a22091577ef0777eea5d211512c9ce9d0905f36dc2dc20ec3e7a0f2ec
++```
++
++累计包内嵌上述 R7R2 源码包，因此第三方只需使用累计包即可重建当前基线。
++
++## 仍未覆盖／有意保留的边界
++
++- checkpoint 不是独立密码学信任根；链与 checkpoint 同时替换无法识别。
++- 无锚分支没有尾部真实性保证；自有流删除造成的记忆丢失仍在。
++- 所有 RLock 仅进程内有效；跨进程仍要求一条链一个写入者／单操作者。
++- human_initiated 是角色标签，不是身份认证。
++- 多待办批量协调和自动重发未实现。
++- Windows 原生 POSIX 依赖未改。
++- 其他原始交接中明确接受的局部记忆丢失与无中心设计不变。
++
++## 完成定义
++
++按 AGENTS.md，测试全绿只是必要条件。当前每个声明范围已有 DSH 签字，但累计第三方复核尚未完成；因此本交接不标记全项目完成。
+--- /dev/null
++++ b/REVIEW-REQUEST-R12.md
+@@ -0,0 +1,42 @@
++# DeepSeek 复审请求：Prigogine’s demon R12
++
++日期：2026-12-13
++
++## 范围
++
++R11 已获 DSH ACCEPT。R12 只清理 DSH 明确保留在 wheel 中的 audit_chain 基准／生成工具，保留全部运行时实现和源码测试。**Kimi 不给自己的实现签字。**
++
++原始交接目录和线上 A/B/C 未修改；未 commit、未 push、未部署。
++
++## 改动
++
++- 扩展 `review/strip_wheel_tests.py`，过滤 `audit_chain/bench.py`、`bench_fingerprint.py`、`bench_mmr.py`、`bench_resume.py`、`gen_chain.py` 及对应 RECORD 条目。
++- 新增 `NOTE-r12-audit-benchmark-cleanup.md`。
++- README、HANDOVER 更新为 R12 待审状态。
++- 未修改产品实现、测试逻辑、兼容导出或 `legacy_load.py`。
++
++## 验证
++
++```text
++tests                  291/291 OK（1 项既有跳过）
++audit_chain            129/129 OK
++demo                   ALL CHECKS PASSED
++followers              9/9、6/6、7/7 OK
++```
++
++最终 wheel：
++
++```text
++entries                25
++bytes                  96034
++SHA-256                7276d667031a4a57ede6fd40d77bc973e52d6609232b612da6eb6d3e3ad719c2
++移除基准／生成工具     5
++```
++
++依赖检查确认这些文件只由演示和测试调用，不被运行时模块导入。干净安装导入通过：prigogine、audit_chain、followers、followers.follower_streaming、smmb_mind_contract。
++
++## 已知缺口
++
++- 跨进程锁、身份认证、自动重发、审计信任根、许可证和 Windows POSIX 依赖不变。
++- `legacy_load.py` 明确保留。
++- R12 待 DeepSeek 审计，不宣称完成，不部署。
+--- /dev/null
++++ b/SIGNATURE-COPY-RESULT.json
+@@ -0,0 +1,94 @@
++{
++  "files": [
++    {
++      "path": "review/ATTESTATION-DSH-R1-20261211.md",
++      "sha256": "1ab18412e66069a2d107bec482954de82ce300d2bd6279d2e5d9b169786f498b",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R2-20261211.md",
++      "sha256": "f992cfd0b05d83eda7a8e726b4facaef10c1e59ec25e9e22f215f784d6669496",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R3-20261212.md",
++      "sha256": "12ed657e3f059b05b6f3c361fe43cd9fa3ee48abff2035043ab39e8c67195d39",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R4-20261212.md",
++      "sha256": "cb3a7e63ecf6cc898444ab180e4e86063ac5f7f124dc6d41b3e528fee81c959f",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R5-20261212.md",
++      "sha256": "b133485dd71b60e1057e0812d4bdcc3b42cb9522e6665134a98cded4ef690566",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R6-20261212.md",
++      "sha256": "dd8ef843b3fbd20a828971c2047ba4f792d3c006e419cb531064d2a709e66455",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/ATTESTATION-DSH-R7R2-20261212.md",
++      "sha256": "ce45e88c04ee7d3032f4837ccd026c383557aa00f36f28a2305a36e7c65be447",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R1-REVIEW-20261211.md",
++      "sha256": "199690d3e3e6990539cac1fba2bbbfd2a7f2e3e56e65c74c196a815b72ae483d",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R2-REVIEW-20261211.md",
++      "sha256": "2c067177a3a8f339664b9a1242a4760b42ce08b7bd0858b841fb524dcbce14bd",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R3-REVIEW-20261212.md",
++      "sha256": "d05635195467db1fd264bc80ee3aa49255a55d56b11c367b1306bc61bebacf1e",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R4-REVIEW-20261212.md",
++      "sha256": "96cc5928862dada67dee4eda5942bfcb7f1619a803c601266c0fb02faa13a5df",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R5-REVIEW-20261212.md",
++      "sha256": "8185310e459c3fabe0b54808805ebc3c64de1b0761327dd4748927bb24ef8409",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R6-REVIEW-20261212.md",
++      "sha256": "671660189209987e7e7f81ce1d96b932c72657264d95bae87d36a1552ccf5545",
++      "status": "copied_exact"
++    },
++    {
++      "path": "review/DSH-R7R2-REVIEW-20261212.md",
++      "sha256": "bf9fb05c524f3aaf01d92e64844ba034676b976bca72bc51fb0d0a8f8d5837cd",
++      "status": "copied_exact"
++    },
++    {
++      "path": "HANDOVER-CURRENT-20261212.md",
++      "sha256": "ef46d9471b12673b8e169e9a7ddf1631c6964ad9e51b05c770d1ff2f0cae2b59",
++      "status": "copied_exact"
++    },
++    {
++      "path": "SIGNED-CHAIN-VERIFY.json",
++      "sha256": "dd0340fc96c3ab15eec40f9062127b950312b09af1e7d0af9a63af69b10877fc",
++      "status": "copied_exact"
++    },
++    {
++      "path": "CUMULATIVE-REVIEW-INDEX.json",
++      "sha256": "1cda9ee11f2904754ad8b80351820b20d81b863a6816848e46e775bed5bb6f13",
++      "status": "copied_exact"
++    }
++  ],
++  "index_files_verified": 3,
++  "package_sha256": "2218386f6eecb222a188d997493029b779cc8f13f10a941bca61a4c6e3217a1d",
++  "result": "PASS",
++  "schema": "prigogine.r8-signature-copy.v1",
++  "signed_files_verified": 14
++}
+--- /dev/null
++++ b/SIGNED-CHAIN-VERIFY.json
+@@ -0,0 +1,23 @@
++{
++  "current_prototype_files": 146,
++  "current_zip_sha256": "fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5",
++  "hashes": {
++    "ATTESTATION-DSH-R1-20261211.md": "1AB18412E66069A2D107BEC482954DE82CE300D2BD6279D2E5D9B169786F498B",
++    "ATTESTATION-DSH-R2-20261211.md": "F992CFD0B05D83EDA7A8E726B4FACAEF10C1E59EC25E9E22F215F784D6669496",
++    "ATTESTATION-DSH-R3-20261212.md": "12ED657E3F059B05B6F3C361FE43CD9FA3EE48ABFF2035043AB39E8C67195D39",
++    "ATTESTATION-DSH-R4-20261212.md": "CB3A7E63ECF6CC898444AB180E4E86063AC5F7F124DC6D41B3E528FEE81C959F",
++    "ATTESTATION-DSH-R5-20261212.md": "B133485DD71B60E1057E0812D4BDCC3B42CB9522E6665134A98CDED4EF690566",
++    "ATTESTATION-DSH-R6-20261212.md": "DD8EF843B3FBD20A828971C2047BA4F792D3C006E419CB531064D2A709E66455",
++    "ATTESTATION-DSH-R7R2-20261212.md": "CE45E88C04EE7D3032F4837CCD026C383557AA00F36F28A2305A36E7C65BE447",
++    "DSH-R1-REVIEW-20261211.md": "199690D3E3E6990539CAC1FBA2BBBFD2A7F2E3E56E65C74C196A815B72AE483D",
++    "DSH-R2-REVIEW-20261211.md": "2C067177A3A8F339664B9A1242A4760B42CE08B7BD0858B841FB524DCBCE14BD",
++    "DSH-R3-REVIEW-20261212.md": "D05635195467DB1FD264BC80EE3AA49255A55D56B11C367B1306BC61BEBACF1E",
++    "DSH-R4-REVIEW-20261212.md": "96CC5928862DADA67DEE4EDA5942BFCB7F1619A803C601266C0FB02FAA13A5DF",
++    "DSH-R5-REVIEW-20261212.md": "8185310E459C3FABE0B54808805EBC3C64DE1B0761327DD4748927BB24EF8409",
++    "DSH-R6-REVIEW-20261212.md": "671660189209987E7E7F81CE1D96B932C72657264D95BAE87D36A1552CCF5545",
++    "DSH-R7R2-REVIEW-20261212.md": "BF9FB05C524F3AAF01D92E64844BA034676B976BCA72BC51FB0D0A8F8D5837CD"
++  },
++  "result": "PASS",
++  "signed_files": 14,
++  "signed_reviews": 7
++}
+--- /dev/null
++++ b/prigogine-demon/NOTE-r10-wheel-hygiene.md
+@@ -0,0 +1,32 @@
++# R10：wheel 测试条目清理
++
++日期：2026-12-13
++
++本轮只修改并行 Python 原型的打包产物，未部署 A/B/C，未提交或推送。
++
++## 方法
++
++`build_py` 会把 `test_*.py` 当作 Python 模块纳入 wheel，普通 `global-exclude` 不能覆盖这些模块。R10 在 wheel 构建后执行确定性过滤：
++
++- 删除文件名以 `test_` 开头的模块条目。
++- 同步删除 `.dist-info/RECORD` 中对应记录，保持 wheel 清单一致。
++- 保留所有运行时模块、dist-info 元数据和兼容导出。
++
++过滤脚本为 `review/strip_wheel_tests.py`。
++
++## 结果
++
++```text
++移除测试模块          17
++最终 wheel entries   39
++wheel bytes          115479
++wheel SHA-256        69aebd37fe69a44c60507029ac9c600df25fc7843506ae2e25424519e31026ed
++```
++
++最终 wheel 不含任何 `test_*.py` 条目，RECORD 中也没有测试模块路径。干净安装后，prigogine、audit_chain、followers 及兼容导出导入全部通过。
++
++## 边界
++
++- 测试仍完整保留在源码树中，不修改测试实现或运行行为。
++- 跨进程锁、身份认证、自动重发、审计信任根、许可证和 Windows POSIX 依赖不变。
++- R10 尚未经 DeepSeek 审计签字，不构成上线许可。
+--- /dev/null
++++ b/prigogine-demon/NOTE-r11-follower-test-auxiliary.md
+@@ -0,0 +1,35 @@
++# R11：followers 测试辅助目录清理
++
++日期：2026-12-13
++
++本轮只修改并行 Python 原型的打包产物，未部署 A/B/C，未提交或推送。
++
++## 清理范围
++
++在 R10 的 `test_*.py` 过滤基础上，进一步从 wheel 及 RECORD 中排除这些仅用于测试、验证和基准的目录：
++
++- `followers/tests/`
++- `followers/real_apply/`
++- `followers/proof_window/`
++- `followers/bench/`
++
++移除 9 个辅助文件，包括 `synth.py`、`compare_real_apply.py`、`measure_retention.py`、`window_harness.py`、`memory_bench.py` 等。没有删除或修改源码树中的对应文件。
++
++## 结果
++
++```text
++R10 已移除 test_*.py      17
++R11 新增移除辅助文件       9
++最终 wheel entries        30
++wheel bytes               102134
++wheel SHA-256             d26fe43e1d202dc7c942059fdd79b65065be3a7ec75e8c696f6b0653ddabccce
++```
++
++所有运行时文件仍保留，隔离安装导入通过。过滤逻辑位于 `review/strip_wheel_tests.py`，并同步清理 RECORD 中的对应条目。
++
++## 边界
++
++- `audit_chain` 中的基准／生成工具不在本轮清理范围内。
++- `followers/source-b/` 的参考实现和运行时 `follower_streaming.py`、`streaming_apply.py` 保留。
++- 跨进程锁、身份认证、自动重发、审计信任根、许可证和 Windows POSIX 依赖不变。
++- R11 尚未经 DeepSeek 审计签字，不构成上线许可。
+--- /dev/null
++++ b/prigogine-demon/NOTE-r12-audit-benchmark-cleanup.md
+@@ -0,0 +1,32 @@
++# R12：audit_chain 基准／生成工具清理
++
++日期：2026-12-13
++
++本轮只修改并行 Python 原型的打包产物，未部署 A/B/C，未提交或推送。
++
++## 清理范围
++
++从 wheel 及 RECORD 中移除以下仅用于基准、指纹、恢复验证和合成数据生成的工具：
++
++- `audit_chain/bench.py`
++- `audit_chain/bench_fingerprint.py`
++- `audit_chain/bench_mmr.py`
++- `audit_chain/bench_resume.py`
++- `audit_chain/gen_chain.py`
++
++共 5 个文件。依赖检查确认它们只被演示和测试调用，不被运行时模块导入。`legacy_load.py` 不在清理范围内。
++
++## 结果
++
++```text
++最终 wheel entries   25
++wheel bytes          96034
++wheel SHA-256        7276d667031a4a57ede6fd40d77bc973e52d6609232b612da6eb6d3e3ad719c2
++```
++
++全部运行时文件和源码测试保留，隔离安装导入通过。过滤逻辑仍由 `review/strip_wheel_tests.py` 同步处理 RECORD。
++
++## 边界
++
++- 跨进程锁、身份认证、自动重发、审计信任根、许可证和 Windows POSIX 依赖不变。
++- R12 尚未经 DeepSeek 审计签字，不构成上线许可。
+--- /dev/null
++++ b/prigogine-demon/NOTE-r8-write-lock.md
+@@ -0,0 +1,34 @@
++# R8：同一条流的进程内写入临界区与可丢弃人工索引
++
++日期：2026-12-13
++
++本轮只修改并行 Python 原型，未部署 A/B/C，未修改原始交接目录。
++
++## EventStream 写入锁
++
++`EventStream` 按解析后的 stream root 共享一把进程内 RLock。相同 root 的不同实例获得同一个锁对象；不同 root 不共享。
++
++- `append` 和 `create_store` 使用该锁。
++- 分段滚动中的“看大小→必要时开新段→追加”处于同一临界区。
++- 锁顺序固定为 tick 锁 → EventStream 写入锁。
++- BodyLoop 的 tick 锁保留，tick、人工裁决、`offer_work`、`pull_peers` 与 `LocalBody.tick` 的扫描和追加均在各自 tick 临界区完成。
++- 不引入跨进程锁，不宣称跨进程互斥；一条链一个写入者／单操作者仍是外部纪律。
++
++负向对照直接断言同 root 的锁对象相同；退回实例级锁时该断言失败。另一个测试记录实际获取顺序为 tick→write。
++
++## 可丢弃人工裁决索引
++
++人工裁决使用 `(签名, entries)` 本地缓存。签名由 segment 的 dev/inode/size/mtime_ns 组成。
++
++- 签名不变且条目结构有效时复用索引，避免每次全流扫描。
++- 签名变化、索引缺失、损坏或结构异常时丢弃并从流重扫。
++- 扫描过程中签名变化则 fail-closed，不使用该索引。
++- 索引不写入审计链，也不成为裁决是否已经发生的权威；流上的事件才是权威。
++
++删除或损坏索引后，重复裁决仍返回 `already_resolved`，不会新增 resolution。
++
++## 不变边界
++
++- append-only、fail-closed、坏尾完整性错误、结果不授权、未知档位拒绝均不放宽。
++- 跨进程协调、`human_initiated` 身份认证、批量协调、自动重发、许可证、Windows POSIX 依赖和打包清单仍是已知缺口。
++- R8 尚未经 DeepSeek 审计签字，不构成上线许可。
+--- /dev/null
++++ b/prigogine-demon/NOTE-r9-packaging.md
+@@ -0,0 +1,42 @@
++# R9：打包覆盖与顶层兼容导出
++
++日期：2026-12-13
++
++本轮只修改并行 Python 原型及其打包元数据，未部署 A/B/C，未提交或推送。
++
++## 包发现
++
++`pyproject.toml` 现在使用：
++
++```toml
++[tool.setuptools]
++py-modules = ["smmb_mind_contract", "streaming_apply"]
++
++[tool.setuptools.packages.find]
++include = ["prigogine*", "audit_chain*", "followers*"]
++namespaces = true
++```
++
++`audit_chain` 和 `followers` 没有 `__init__.py`，按命名空间包发现。`prigogine`、audit_chain、followers 及两个顶层兼容模块均在最终 wheel 中核对存在。
++
++## 顶层兼容导出
++
++- `smmb_mind_contract.py` 从 `followers/source-b/smmb_mind_contract.py` 加载原实现。
++- `streaming_apply.py` 从 `followers/streaming_apply.py` 加载原实现。
++- 导出器只转发公共名称，不复制实现；加载前注册到 `sys.modules`，保证 dataclass 正常构造。
++
++这些文件只解决安装后的既有顶层导入，不改变 follower 行为或授权语义。
++
++## 验证
++
++- `pip wheel . --no-deps --no-build-isolation` 构建成功。
++- 最终 wheel 隔离安装后，以下导入均通过：`prigogine`、`audit_chain`、`followers`、`followers.follower_streaming`、`smmb_mind_contract`。
++- `tests.test_packaging_r9` 固定 `authority_digest` 和 `ApplyStats` 的兼容导入。
++- 全部原型测试、audit_chain、demo 和 followers 回归通过。
++
++构建缓存曾导致新增测试文件未进入 wheel，清理 staging 的 egg-info/build 后重新核对；最终 wheel 不需要包含顶层 `tests/` 测试包。
++
++## 边界
++
++- 跨进程锁、身份认证、自动重发、许可证、Windows POSIX 依赖和审计信任根不变。
++- R9 尚未经 DeepSeek 审计签字，不构成上线许可。
+--- /dev/null
++++ b/prigogine-demon/smmb_mind_contract.py
+@@ -0,0 +1,21 @@
++"""Compatibility export for the packaged ``smmb_mind_contract`` module.
++
++The canonical implementation remains in ``followers/source-b/``. This thin loader
++only makes the existing top-level import used by followers work after installation;
++it does not duplicate or modify the implementation.
++"""
++from importlib.util import module_from_spec, spec_from_file_location
++from pathlib import Path
++import sys
++
++_IMPL_PATH = Path(__file__).resolve().parent / "followers" / "source-b" / "smmb_mind_contract.py"
++_SPEC = spec_from_file_location("_smmb_mind_contract_impl", _IMPL_PATH)
++if _SPEC is None or _SPEC.loader is None:
++    raise ImportError(f"cannot load smmb_mind_contract from {_IMPL_PATH}")
++_IMPL = module_from_spec(_SPEC)
++sys.modules[_SPEC.name] = _IMPL
++_SPEC.loader.exec_module(_IMPL)
++
++for _name, _value in vars(_IMPL).items():
++    if not _name.startswith("_"):
++        globals()[_name] = _value
+--- /dev/null
++++ b/prigogine-demon/streaming_apply.py
+@@ -0,0 +1,20 @@
++"""Compatibility export for packaged ``streaming_apply``.
++
++Loads the canonical implementation from ``followers/streaming_apply.py`` so the
++existing top-level import used by follower_streaming works after installation.
++"""
++from importlib.util import module_from_spec, spec_from_file_location
++from pathlib import Path
++import sys
++
++_IMPL_PATH = Path(__file__).resolve().parent / "followers" / "streaming_apply.py"
++_SPEC = spec_from_file_location("_streaming_apply_impl", _IMPL_PATH)
++if _SPEC is None or _SPEC.loader is None:
++    raise ImportError(f"cannot load streaming_apply from {_IMPL_PATH}")
++_IMPL = module_from_spec(_SPEC)
++sys.modules[_SPEC.name] = _IMPL
++_SPEC.loader.exec_module(_IMPL)
++
++for _name, _value in vars(_IMPL).items():
++    if not _name.startswith("_"):
++        globals()[_name] = _value
+--- /dev/null
++++ b/prigogine-demon/tests/test_packaging_r9.py
+@@ -0,0 +1,26 @@
++"""R9: top-level compatibility modules remain importable after packaging."""
++from __future__ import annotations
++
++import unittest
++
++
++class PackagingCompatibilityTests(unittest.TestCase):
++    def test_mind_contract_loads_and_hashes(self):
++        import smmb_mind_contract as contract
++        self.assertEqual(contract.SCHEMA, "smmb.mind_state.v1")
++        value = {
++            "mind_epoch": 1, "leader": "server-a-01", "term": 1,
++            "commit_index": 1,
++            "sc": {"dynamic_sc": 1.0, "gear": 2, "policy_mode": "normal"},
++        }
++        self.assertEqual(len(contract.authority_digest(value)), 64)
++
++    def test_streaming_apply_dataclasses_load(self):
++        from streaming_apply import ApplyStats, StreamingCommittedApplier
++        stats = ApplyStats()
++        self.assertEqual(stats.start_offset, 0)
++        self.assertIsNotNone(StreamingCommittedApplier)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/prigogine-demon/tests/test_stream_write_lock_r8.py
+@@ -0,0 +1,155 @@
++"""R8: shared stream writer lock, lock order and discardable review index."""
++from __future__ import annotations
++
++import sys
++import tempfile
++import threading
++import unittest
++from pathlib import Path
++from unittest import mock
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from prigogine.event_stream import EventStream
++from prigogine.local_bodies import LocalBody, LocalColony
++
++
++def _events(body, kind=None):
++    return [e for e, _, _ in body.stream.iter_events() if kind is None or e.kind == kind]
++
++
++class StreamWriteLockTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.colony = LocalColony.create(Path(self.tmp.name) / "colony")
++        self.a = self.colony.body("body-a")
++        self.other = LocalBody(root=self.a.root, body_id="body-a", peers=list(self.a.peers))
++
++    def tearDown(self):
++        self.tmp.cleanup()
++
++    def test_write_lock_is_shared_and_negative_control(self):
++        self.assertIs(self.a.stream._lock, self.other.stream._lock)
++        separate = LocalBody(root=Path(self.tmp.name) / "separate", body_id="body-separate")
++        self.assertIsNot(self.a.stream._lock, separate.stream._lock)
++        # Negative control: per-instance locks would make the shared assertion fail.
++        self.other.stream._lock = threading.RLock()
++        self.assertIsNot(self.a.stream._lock, self.other.stream._lock)
++
++    def test_tick_then_write_lock_order(self):
++        calls = []
++
++        class Recorder:
++            def __init__(self, name):
++                self.name = name
++                self.lock = threading.RLock()
++
++            def __enter__(self):
++                calls.append(self.name)
++                self.lock.acquire()
++                return self
++
++            def __exit__(self, *args):
++                self.lock.release()
++
++        self.a.loop._tick_lock = Recorder("tick")
++        self.a.stream._lock = Recorder("write")
++        self.a.offer_work("lock-order")
++        self.assertEqual(calls, ["tick", "write"])
++
++    def test_offer_and_pull_peers_concurrent_complete_once(self):
++        barrier = threading.Barrier(2)
++        errors = []
++
++        def offer():
++            try:
++                barrier.wait()
++                for index in range(8):
++                    self.a.offer_work(f"write-race-{index}")
++            except Exception as exc:
++                errors.append(exc)
++
++        def pull():
++            try:
++                barrier.wait()
++                for _ in range(8):
++                    self.other.pull_peers()
++            except Exception as exc:
++                errors.append(exc)
++
++        one = threading.Thread(target=offer)
++        two = threading.Thread(target=pull)
++        one.start(); two.start()
++        one.join(5); two.join(5)
++        self.assertFalse(one.is_alive() or two.is_alive())
++        self.assertEqual(errors, [])
++        events = _events(self.a)
++        self.assertEqual(len({event.event_id for event in events}), len(events))
++        self.assertEqual(len(_events(self.a, "work.offer")), 8)
++        receiver = self.colony.body("body-b")
++        for _ in range(8):
++            receiver.tick()
++        self.assertEqual(len(_events(receiver, "work.intake")), 8)
++        self.assertEqual(len(_events(receiver, "work.result")), 8)
++
++    def test_offer_and_tick_concurrent_no_duplicate_decisions(self):
++        barrier = threading.Barrier(2)
++        errors = []
++
++        def offer():
++            try:
++                barrier.wait()
++                for index in range(6):
++                    self.a.offer_work(f"tick-race-{index}")
++            except Exception as exc:
++                errors.append(exc)
++
++        def tick():
++            try:
++                barrier.wait()
++                for _ in range(6):
++                    self.other.tick()
++            except Exception as exc:
++                errors.append(exc)
++
++        one = threading.Thread(target=offer)
++        two = threading.Thread(target=tick)
++        one.start(); two.start()
++        one.join(5); two.join(5)
++        self.assertFalse(one.is_alive() or two.is_alive())
++        self.assertEqual(errors, [])
++        self.assertEqual(len(_events(self.a, "work.offer")), 6)
++        receiver = self.colony.body("body-b")
++        for _ in range(6):
++            receiver.tick()
++        self.assertEqual(len(_events(receiver, "work.result")), 6)
++        self.assertEqual(len(_events(receiver, "work.pulled")), 6)
++
++    def test_review_index_drop_corruption_and_append_rebuild(self):
++        self.a.offer_work("index-check")
++        # Put the result on the receiver stream where pull_peers can see it.
++        receiver = self.colony.body("body-b")
++        receiver.stream.append("work.result", {
++            "work_id": "index-check", "outcome": "unconfirmable",
++            "from_peer": "body-a", "body_id": "body-b",
++            "result_is_authorization": False,
++        })
++        self.a.pull_peers()
++        review = _events(self.a, "work.review.required")[0]
++        self.assertEqual(self.a.human_resolve_review(review.event_id, "close")["status"], "closed")
++        self.a._review_index = None
++        self.assertEqual(self.a.human_resolve_review(review.event_id, "close")["status"], "already_resolved")
++        self.a._review_index = (("corrupt",), {})
++        self.assertEqual(self.a.human_resolve_review(review.event_id, "close")["status"], "already_resolved")
++        self.a.offer_work("index-signature-change")
++        self.assertEqual(self.a.human_resolve_review(review.event_id, "close")["status"], "already_resolved")
++        self.assertEqual(len(_events(self.a, "work.review.resolved")), 1)
++        # The valid cache now avoids a full event scan altogether.
++        with mock.patch.object(EventStream, "iter_events", side_effect=AssertionError("full scan used")):
++            self.assertEqual(self.a.human_resolve_review(review.event_id, "close")["status"], "already_resolved")
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R1-20261211.md
+@@ -0,0 +1,46 @@
++# DSH R1 审计签字状态单
++
++## 结论
++
++**R1 目标修复 ACCEPT；仅限 R1 声明范围；不是全项目完成。**
++
++## 独立复算
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 6fcf… | PASS |
++| MANIFEST 134/134 | PASS |
++| R1 12/12 | PASS |
++| tests 252 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo | ALL CHECKS PASSED |
++| followers 9/6/7 | PASS |
++| 旧 H1/H2 | 转 unknown/unconfirmable |
++
++## 未覆盖边界
++
++```text
++跨进程互斥
++完整哈希链校验
++基底/流删除记忆丢失
++发送方 unconfirmable/item_unknown 后续策略
++Windows 原生 POSIX 依赖
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r1-review-20261211
++C 生产服务未改
++C staging 清理被熵守卫拒绝，未重试
++```
++
++## 签字
++
++- [x] **R1 targeted recovery integrity ACCEPT**
++- [ ] full project completion
++- [ ] remaining boundaries
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-11
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R10-20261213.md
+@@ -0,0 +1,48 @@
++# DSH R10 审计签字状态单
++
++## 结论
++
++**R10 wheel test_*.py 清理 ACCEPT；不宣称完整测试目录剔除/项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 5940… | PASS |
++| MANIFEST 243/243 | PASS |
++| wheel 69ae…/115479B | PASS |
++| wheel entries 39 | PASS |
++| test_*.py entries 0 | PASS |
++| 移除 test modules 17 | PASS |
++| RECORD entries 39 | PASS |
++| RECORD test entries 0 | PASS |
++| RECORD 文件/哈希自洽 | PASS |
++| 隔离导入 | PASS |
++| 兼容功能 | PASS |
++| tests 291 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++
++## 残余
++
++```text
++followers/tests/synth.py 等非 test_ 文件仍在 wheel
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows POSIX 依赖
++未 commit/push/部署
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r10-review-20261213
++wheel 解到 /tmp/r10-site，从 /tmp 启动
++C 生产未改
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R11-20261213.md
+@@ -0,0 +1,55 @@
++# DSH R11 审计签字状态单
++
++## 结论
++
++**R11 follower 辅助目录清理 ACCEPT；不宣称项目完成/部署。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP b981… | PASS |
++| MANIFEST 255/255 | PASS |
++| wheel d26f…/102134B | PASS |
++| wheel entries 30 | PASS |
++| 移除辅助文件 9 | PASS |
++| 辅助目录 entries 0 | PASS |
++| RECORD entries 30 | PASS |
++| RECORD 辅助条目 0 | PASS |
++| RECORD 文件/哈希自洽 | PASS |
++| 隔离导入 | PASS |
++| 兼容功能 | PASS |
++| tests 291 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++
++## 保留
++
++```text
++followers/source-b 运行时文件
++audit_chain/bench*.py、gen_chain.py（本轮范围外）
++源码树 followers 辅助文件
++```
++
++## 未覆盖
++
++```text
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows POSIX 依赖
++未 commit/push/部署
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r11-review-20261213
++wheel 解到 /tmp/r11-site，从 /tmp 启动
++C 生产未改
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R2-20261211.md
+@@ -0,0 +1,43 @@
++# DSH R2 审计签字状态单
++
++## 结论
++
++**R2 目标修复 ACCEPT；不宣称全链完整性/项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP fa34… | PASS |
++| MANIFEST 136/136 | PASS |
++| R2 4/4 | PASS |
++| tests 256 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| 450k 性能 | PASS（11.528s / 187,820KiB） |
++| self-hash/prev 目标 | PASS |
++| 缺失 event_id 探针 | 19/20 无错误（边界外） |
++
++## 未覆盖
++
++```text
++缺失 event_id 的断链检测
++另一条自洽替换链/独立 anchor
++跨进程单写者
++base/stream 删除记忆丢失
++sender 后续策略
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r2-review-20261211
++C 生产未改
++C staging 清理被熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-11
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R3-20261212.md
+@@ -0,0 +1,42 @@
++# DSH R3 审计签字状态单
++
++## 结论
++
++**R3 目标修复 ACCEPT；不宣称全链完整性/项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 778e… | PASS |
++| MANIFEST 138/138 | PASS |
++| R3 3/3 | PASS |
++| tests 259 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| 45万性能 | PASS（11.964s / 189,848KiB） |
++| event_id=3 删除探针 | PASS（gap fail-closed） |
++
++## 未覆盖
++
++```text
++尾部/可见范围外缺失
++自洽替换链/独立 anchor
++其他 base/stream 删除记忆丢失
++发送方后续策略
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r3-review-20261211
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R4-20261212.md
+@@ -0,0 +1,44 @@
++# DSH R4 审计签字状态单
++
++## 结论
++
++**R4 目标修复 ACCEPT；checkpoint 不是独立密码学信任根；不宣称项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 482b… | PASS |
++| MANIFEST 140/140 | PASS |
++| R4 4/4 | PASS |
++| tests 263 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| 带锚 45万性能 | PASS（12.497s / 189,000KiB） |
++| source/anchor unchanged | PASS |
++
++## 未覆盖
++
++```text
++checkpoint 独立密码学信任根
++链与 checkpoint 同时替换
++无锚尾部真实性
++其他历史记忆丢失
++自洽替换链（无锚）
++发送方后续策略
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r4-review-20261212
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R5-20261212.md
+@@ -0,0 +1,46 @@
++# DSH R5 审计签字状态单
++
++## 结论
++
++**R5 目标修复 ACCEPT；不宣称人工裁决流程/项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 4995… | PASS |
++| MANIFEST 142/142 | PASS |
++| R5 7/7 | PASS |
++| tests 270 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| 旧 seen 补写（重读） | PASS |
++| review 失败游标不前进 | PASS |
++| seen 失败不重复待办 | PASS |
++| review 非 offer/echo | PASS |
++| result_is_authorization | false |
++| automatic_reoffer | false |
++
++## 未覆盖
++
++```text
++人工裁决/关闭/重发
++旧 seen 未重读时的主动补写
++其他历史记忆丢失
++checkpoint 独立信任根
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r5-review-20261212
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R6-20261212.md
+@@ -0,0 +1,43 @@
++# DSH R6 审计签字状态单
++
++## 结论
++
++**R6 目标修复 ACCEPT；人工裁决流程未实现；不宣称项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 9966… | PASS |
++| MANIFEST 144/144 | PASS |
++| R6 5/5 | PASS |
++| tests 275 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| 无peer结果旧seen回填 | PASS |
++| cursor已越过回填 | PASS |
++| 回填失败重试 | PASS |
++| 回填后peer重读去重 | PASS |
++
++## 未覆盖
++
++```text
++人工裁决/关闭/重发
++自有流删除记忆丢失
++其他锚点信任根
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r6-review-20261212
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R7R2-20261212.md
+@@ -0,0 +1,45 @@
++# DSH R7R2 审计签字状态单
++
++## 结论
++
++**R7R2 并发修复 ACCEPT；不宣称跨进程互斥/项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP fc40… | PASS |
++| MANIFEST 146/146 | PASS |
++| R7R2 9/9 | PASS |
++| tests 284 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| same_lock | true |
++| close/close | 1条 closed + 1个 already |
++| close/reoffer | 一个裁决 |
++| reoffer/reoffer | 1条/1个新offer |
++| R7 blocker | FIXED |
++
++## 未覆盖
++
++```text
++跨进程操作者协调
++human_initiated 身份认证
++多待办批量协调
++自动重发
++自有流删除/锚点信任根
++Windows POSIX 依赖
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r7r2-review-20261212
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R8-20261213.md
+@@ -0,0 +1,45 @@
++# DSH R8 审计签字状态单
++
++## 结论
++
++**R8 目标修复 ACCEPT；锁仅进程内；不宣称项目完成。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 7046… | PASS |
++| MANIFEST 200/200 | PASS |
++| R8 14/14 | PASS |
++| tests 289 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| same_lock | true |
++| 双 LocalBody close/close | 1 条 closed |
++| 人工索引丢弃/重建 | PASS |
++| 签字件 copied_exact | 17/17 |
++
++## 未覆盖
++
++```text
++跨进程单写者/单操作者
++human_initiated 身份认证
++多待办批量协调/自动重发
++自有流删除/锚点信任根
++LICENSE
++audit_chain/followers 打包
++Windows POSIX 依赖
++未部署/项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r8-review-20261213
++C 生产未改
++C staging 清理受熵守卫拒绝，未重试
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/ATTESTATION-DSH-R9-20261213.md
+@@ -0,0 +1,46 @@
++# DSH R9 审计签字状态单
++
++## 结论
++
++**R9 打包修复 ACCEPT；不宣称项目完成/部署。**
++
++## 独立证据
++
++| 项目 | 结果 |
++|---|---|
++| ZIP 53fb… | PASS |
++| MANIFEST 228/228 | PASS |
++| wheel e6eb…/156549B | PASS |
++| wheel 关键文件匹配 | PASS |
++| 干净解 wheel 导入 | PASS |
++| audit_chain.audited_decision | PASS |
++| smmb_mind_contract 功能 | PASS |
++| streaming_apply 功能 | PASS |
++| tests 291 | PASS（1 existing skip） |
++| audit_chain 129 | PASS |
++| demo/followers | PASS |
++| wheel compat tests | 2/2 PASS |
++
++## 未覆盖
++
++```text
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows POSIX 依赖
++wheel 含 audit_chain/followers 测试模块
++未 commit/push/部署
++全项目完成
++```
++
++## 环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r9-review-20261213
++wheel 解到 /tmp/r9-site，从 /tmp 启动
++C 生产未改
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/DSH-R1-REVIEW-20261211.md
+@@ -0,0 +1,175 @@
++# DSH R1 复审签字：Prigogine 恢复完整性
++
++日期：2026-12-11  
++审计对象：`PRIGOGINE-RECOVERY-R1-20261211.zip`  
++审计者：DeepSeek（DSH）  
++范围：切片 31–40 的恢复完整性修复（跨 item/body auth、done 链接、own+blocking、进程内并发、坏行恢复）
++
++## 结论
++
++**R1 目标修复 ACCEPT；审计签字有效，但仅限本复审包声明的范围。**
++
++不宣称全项目完成。以下已知边界仍未解决，单独列明：
++
++```text
++跨进程互斥（仍要求一条链一个写入者）
++完整哈希链校验（恢复扫描不验证整链）
++基底/流删除导致的历史记忆丢失
++发送方对 unconfirmable/item_unknown 的后续策略
++Windows 原生 POSIX 依赖
++```
++
++## 包校验
++
++```text
++ZIP SHA-256
++6fcf813e944064ebe43ad6d1243d6a5bdf3d4787a15d061c966518d8bf1a1be0
++
++复审请求 SHA-256
++ac1eb42f8b85ca8d2f36aadfdd8bbeadf1a9883f3a1d3dd6cd11af8673c33077
++
++VERIFICATION-R1.json SHA-256
++bc310b6be774fb3d31cd1ab5c75b7d65cd6e7e04f20704f7e3c9f5cdd5b24cb3
++
++CHANGES-R1.patch SHA-256
++d165aeb5d941b3d3769acb383cbc0791062a6e030e5b3cc7dc5aa50e5fdc6ee1
++
++MANIFEST-R1.sha256 SHA-256
++34ffecd893d0a1107a963b9dd4120926805cefc78bb1907999a1aa2ccb211144
++
++MANIFEST 134/134 PASS
++ZIP CRC PASS
++entries 158
++```
++
++## 独立复算环境
++
++```text
++主机      C（VM-0-15-opencloudos）
++Python    3.11.6
++目录      /root/entropy-staging/dsh-r1-review-20261211
++方式      上传 ZIP、校验 134/134、解包后在隔离目录运行
++生产      C 服务/生产文件未改
++```
++
++说明：C 隔离 staging 目录的 `rm -rf` 清理被熵守卫拒绝；按规则未重试。该目录不在生产服务路径，保留待后续清理。
++
++## 12 项目标反例
++
++```text
++test_cross_item_auth_cannot_confirm_own_done ... ok
++test_cross_body_auth_cannot_confirm_own_done ... ok
++test_done_must_link_to_same_decision ... ok
++test_valid_done_link_still_returns_done ... ok
++test_done_from_other_body_is_not_completion ... ok
++test_own_and_blocking_stays_unconfirmable ... ok
++test_bad_segment_json_skips_then_recovers ... ok
++test_torn_segment_tail_skips_then_recovers ... ok
++test_chain_verifier_fails_on_bad_segment ... ok
++test_bad_own_stream_line_skips_without_decision ... ok
++test_bad_peer_line_is_not_absence_or_intake ... ok
++test_concurrent_ticks_share_commit_lock ... ok
++
++Ran 12 tests in 1.317s
++OK
++```
++
++关键断言：
++
++```text
++跨 item/body auth -> unknown，不 done
++done 必须链接同一 AUTH_DECISION
++own + blocking -> unconfirmable
++坏 segment JSON/torn tail -> skipped，恢复后只补结果
++坏 own stream -> own_stream_unreadable，不决定
++坏 peer line -> peer_stream_unreadable，不 intake
++并发 tick -> work.pulled 1 次，auth.decision 1 条，result 1 条
++```
++
++## 独立旧 blocker 复跑
++
++用我上一轮的两个最小反例（不依赖 Kimi 测试文件）对 R1 候选复跑：
++
++```text
++跨 item auth_by_event_id:
++  auth_by_event_id = False
++  state = unknown
++  why = work_done_grant_not_found_in_audit
++
++own + blocking:
++  state = unknown
++  unconfirmable = True
++  legacy_event_id = 2
++```
++
++两项均从原 FAIL 转为 fail-closed。
++
++## 全量回归
++
++```text
++tests                Ran 252 in 37.234s   OK (skipped=1)
++audit_chain          Ran 129 in 79.245s   OK
++demo                 ALL CHECKS PASSED
++followers tests      Ran 9  OK
++followers real_apply Ran 6  OK
++followers proof_window Ran 7 OK
++```
++
++注意：252 项中的 1 项 skipped 是既有跳过；不是本次新增永久跳过。
++
++## 代码审查
++
++R1 改动 5 个既有文件 + 2 个新文件；无意外文件：
++
++```text
++audit_chain/audited_decision.py
++audit_chain/streaming_chain.py
++prigogine/body_loop.py
++prigogine/event_stream.py
++prigogine/local_bodies.py
++tests/test_recovery_integrity_r1.py
++NOTE-recovery-integrity-r1.md
++```
++
++关键修复：
++
++```text
++auth_by_event_id 需 actor==body_id 且 details.item_id==wid
++done 需 linked_auth 的 event id == own work.done.audit_event_id
++legacy own 的 completed 需 done audit id == 候选 D
++own+blocking 先返回 unconfirmable，再考虑 own
++stream/segment 坏行抛完整性错误，不静默跳过
++BodyLoop/peer 捕获为 skipped/unreadable，不 fence、不第二次决定
++同 stream root 的 tick 使用进程内 RLock
++ChainVerifier 遇 SegmentIntegrityError 标记失败并停住游标
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 134/134           PASS
++R1 12/12                   PASS
++旧 H1/H2 反例转 fail-closed PASS
++全量 252/252               PASS（1既有skip）
++audit_chain 129/129        PASS
++demo/followers             PASS
++代码改动范围                 PASS
++进程内并发                  PASS（仅进程内）
++坏行恢复                    PASS（本包声明的段/流）
++跨进程互斥                  NOT COVERED
++完整哈希链校验               NOT COVERED
++基底/流删除记忆丢失          NOT COVERED
++发送方后续策略               NOT COVERED
++全量项目完成                NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R1 目标修复签字：ACCEPT。**
++
++该签字不覆盖上述已知边界，也不把项目标为完成态。  
++Kimi 不应以本签字替代剩余边界处理；用户/第三方复算仍可独立进行。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-11
+--- /dev/null
++++ b/review/DSH-R10-REVIEW-20261213.md
+@@ -0,0 +1,159 @@
++# DSH R10 复审签字：wheel 测试模块清理与 RECORD
++
++日期：2026-12-13  
++审计对象：`PRIGOGINE-WHEEL-HYGIENE-R10-20261213.zip`  
++审计者：DeepSeek（DSH）  
++范围：构建后移除 wheel 内 `test_*.py`、同步 RECORD、干净安装与回归
++
++## 结论
++
++**R10 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称项目完成或部署。**
++
++wheel 从 56 entries 降为 39 entries，移除 17 个 `test_*.py`；RECORD 同步为 39 条且无 test_ 条目，全部文件存在、大小与 SHA-256 自洽。隔离安装后运行时导入和兼容模块功能通过。
++
++## 包校验
++
++```text
++ZIP SHA-256
++5940afde46498bf5869b32ddf2a62484beae5100ff76ca4faff47dbe85bde6a0
++
++REVIEW-REQUEST-R10.md
++7cab77b60cc28d5185e147101934becd2c32b5aced8c29c3af5535057a7f79e9
++
++VERIFICATION-R10.json
++8e8c3d1594c6d6f317da6801bdcaa9b3b74a63abfced4708ebccfc04dd6587b7
++
++CHANGES-R10.patch
++ee914d9f3968786dd609fe2baa92f34edcc036dd031af5ab77a7c3831d7ce558
++
++MANIFEST-R10.sha256
++2a1f38a93d41452008a193be4a27fc1b70d16f4fd73c5e63cb98531018ef526f
++
++MANIFEST 243/243 PASS
++ZIP CRC PASS
++entries 245
++```
++
++## 最终 wheel
++
++```text
++prigogine_demon-0.1.0-py3-none-any.whl
++SHA-256 69aebd37fe69a44c60507029ac9c600df25fc7843506ae2e25424519e31026ed
++bytes 115479
++entries 39
++```
++
++## wheel / RECORD 独立核对
++
++```text
++entries              39
++test_*.py entries    0
++removed test modules 17
++RECORD entries       39
++RECORD test entries  0
++record files == wheel files  True
++RECORD hash/size bad 0
++missing/extra        0
++```
++
++清理后保留：
++
++```text
++prigogine/...
++audit_chain/...
++followers/...
++followers/source-b/smmb_mind_contract.py
++smmb_mind_contract.py
++streaming_apply.py
++dist-info/METADATA、WHEEL、top_level.txt、RECORD
++```
++
++## 隔离安装导入
++
++wheel 解到 `/tmp/r10-site`，从 `/tmp` 启动，不依赖源码 cwd：
++
++```text
++prigogine
++audit_chain
++audit_chain.audited_decision
++audit_chain.streaming_chain
++followers
++followers.follower_streaming
++followers.streaming_apply
++smmb_mind_contract
++streaming_apply
++```
++
++全部成功。
++
++兼容功能：
++
++```text
++smmb_mind_contract.SCHEMA == "smmb.mind_state.v1"
++authority_digest(...) 长度 64
++streaming_apply.ApplyStats().start_offset == 0
++StreamingCommittedApplier 可导入
++```
++
++## 全量回归
++
++```text
++tests        291/291 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 残余边界
++
++### 1. 只按 test_*.py 过滤
++
++wheel 仍含：
++
++```text
++followers/tests/__init__.py
++followers/tests/synth.py
++followers/proof_window/window_harness.py
++followers/real_apply/synth_real.py
++```
++
++这些不是 `test_*.py`，但属于测试辅助代码。R10 声明是移除 `test_*.py`，不是移除整个测试目录；本报告不把 wheel 说成“无任何测试代码”。
++
++### 2. 其他
++
++```text
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows 原生 POSIX 依赖
++未 commit/push/部署
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 243/243           PASS
++wheel 39 entries           PASS
++移除 17 个 test_*.py        PASS
++RECORD 无 test_ 条目        PASS
++RECORD 文件/哈希自洽        PASS
++干净安装导入                PASS
++兼容模块功能                PASS
++291/291                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++测试目录完全移除            NOT CLAIMED
++LICENSE/Windows/跨进程      NOT COVERED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R10 wheel 清理签字：ACCEPT。**
++
++仅覆盖 `test_*.py` 过滤、RECORD 同步、wheel 完整性与隔离导入；不覆盖非 test_ 测试辅助文件、许可证、Windows POSIX、跨进程、部署或全项目完成。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/DSH-R11-REVIEW-20261213.md
+@@ -0,0 +1,159 @@
++# DSH R11 复审签字：follower 测试辅助目录清理
++
++日期：2026-12-13  
++审计对象：`PRIGOGINE-FOLLOWER-AUX-R11-20261213.zip`  
++审计者：DeepSeek（DSH）  
++范围：从 wheel/RECORD 移除 `followers/tests`、`real_apply`、`proof_window`、`bench`
++
++## 结论
++
++**R11 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称项目完成或部署。**
++
++wheel 从 39 entries 降为 30 entries，移除 9 个测试/验证/基准辅助文件；RECORD 同步为 30 条且无辅助目录条目，全部文件存在、大小与 SHA-256 自洽。隔离安装后运行时导入通过。
++
++## 包校验
++
++```text
++ZIP SHA-256
++b981ed603f1548bd387e2e801ac99696620225e0bba2d7c2f76dcc857369eff6
++
++REVIEW-REQUEST-R11.md
++7f85863ea0ad9125eb4dc4a525490a1b7ba7b0d029cd28a88df57ebe3fa0fd0b
++
++VERIFICATION-R11.json
++72ca95ca74d1860d1bcd6ca51a432ab2167c7c2eca16557c1ae2b883229aca87
++
++CHANGES-R11.patch
++c96311ee1c3d7e970b26bbae51efd718217412a656a594088eb4a50f038e04bf
++
++MANIFEST-R11.sha256
++58a3ddb88d99df40620e16c0e0e13bc534bfd7198b06656b6ae96a4258414775
++
++MANIFEST 255/255 PASS
++ZIP CRC PASS
++entries 257
++```
++
++## 最终 wheel
++
++```text
++prigogine_demon-0.1.0-py3-none-any.whl
++SHA-256 d26fe43e1d202dc7c942059fdd79b65065be3a7ec75e8c696f6b0653ddabccce
++bytes 102134
++entries 30
++```
++
++## wheel / RECORD 独立核对
++
++```text
++entries                          30
++test_*.py entries                0
++辅助目录 entries                  0
++RECORD entries                   30
++RECORD 辅助条目                   0
++record files == wheel files      True
++RECORD hash/size bad             0
++missing/extra                    0
++```
++
++移除前缀：
++
++```text
++followers/tests/
++followers/real_apply/
++followers/proof_window/
++followers/bench/
++```
++
++移除文件 9 个，包括 `synth.py`、`compare_real_apply.py`、`measure_retention.py`、`window_harness.py`、`memory_bench.py`。
++
++## 隔离安装导入
++
++wheel 解到 `/tmp/r11-site`，从 `/tmp` 启动：
++
++```text
++prigogine
++audit_chain
++audit_chain.audited_decision
++audit_chain.streaming_chain
++followers
++followers.follower_streaming
++followers.streaming_apply
++smmb_mind_contract
++streaming_apply
++```
++
++全部成功。
++
++功能断言：
++
++```text
++SCHEMA smmb.mind_state.v1
++authority_digest 长度 64
++ApplyStats.start_offset 0
++StreamingCommittedApplier 可导入
++```
++
++## 全量回归
++
++```text
++tests        291/291 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 保留项
++
++```text
++followers/follower_streaming.py
++followers/streaming_apply.py
++followers/source-b/follower.py
++followers/source-b/smmb_mind_contract.py
++smmb_mind_contract.py
++streaming_apply.py
++audit_chain/bench*.py
++audit_chain/gen_chain.py
++```
++
++`audit_chain` 的基准/生成工具按 R11 声明不在本轮清理范围；源码树中的 followers 辅助文件全部保留。
++
++## 残余边界
++
++```text
++audit_chain 基准/生成工具仍在 wheel
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows 原生 POSIX 依赖
++未 commit/push/部署
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 255/255           PASS
++wheel 30 entries           PASS
++移除辅助文件 9              PASS
++RECORD 无辅助条目           PASS
++RECORD 文件/哈希自洽        PASS
++干净安装导入                PASS
++兼容模块功能                PASS
++291/291                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++audit_chain bench/gen 保留  按声明范围外
++LICENSE/Windows/跨进程      NOT COVERED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R11 follower 辅助目录清理签字：ACCEPT。**
++
++仅覆盖四个 follower 辅助前缀的 wheel/RECORD 清理、wheel 完整性和隔离导入；不覆盖 audit_chain 基准/生成工具、许可证、Windows POSIX、跨进程、部署或全项目完成。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/DSH-R2-REVIEW-20261211.md
+@@ -0,0 +1,204 @@
++# DSH R2 复审签字：Prigogine 恢复扫描哈希链校验
++
++日期：2026-12-11  
++审计对象：`PRIGOGINE-RECOVERY-R2-20261211.zip`  
++审计者：DeepSeek（DSH）  
++范围：切片 31–40 恢复扫描的只读 self-hash / prev_hash 校验、紧凑记录、旧 fixture 兼容、性能
++
++## 结论
++
++**R2 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称全链完整性已完成。**
++
++R2 的 self-hash、event_id 邻居 prev_hash、base/segment 重叠、legacy termination、坏链 fail-closed 和 45 万性能均通过独立复算。
++
++但独立“中间 event_id 删除”探针显示：缺失的邻居不会被判为断链，19/20 事件仍被接受。该缺口属于 R2 自己声明的“基底/流删除”边界，不把它包装成 R2 PASS 之外的全链保证。
++
++## 包校验
++
++```text
++ZIP SHA-256
++fa340ea563f8ee48347e8678fbd048a19ed85796145b7807758419002b51d020
++
++REVIEW-REQUEST-R2.md
++d743d9211b3631c18e376bbd124d18bee3af2e318fda15f4b99448430350b78e
++
++VERIFICATION-R2.json
++32489e39af7b9ec8fc8129e8fc83c1f0fa53987e3a3cbf24550d56bcdb2f0b43
++
++CHANGES-R2.patch
++a6fa7a11eaa9af3fa83dcafdf2971bf40220c0d136da770b52c5ea25c79dc6fe
++
++MANIFEST-R2.sha256
++428a5ffa435abbff18415d0244ea4d6b7b0c827aaeee930195b4eb5567c0d888
++
++MANIFEST 136/136 PASS
++ZIP CRC PASS
++entries 157
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r2-review-20261211
++上传 ZIP、校验 136/136、解包后隔离运行
++C 生产服务/文件未改
++```
++
++Kimi 自跑结果未作为签字依据。此前 R1 的 C staging 与本轮 R2 staging 目录保留在隔离区；清理命令被熵守卫拒绝，未重试，不在生产路径。
++
++## 4 项定向反例
++
++```text
++test_self_hash_mismatch_skips_then_recovers ... ok
++test_prev_hash_mismatch_skips_then_recovers ... ok
++test_valid_chain_still_result_only ... ok
++test_legacy_termination_exemption_and_no_checkpoint_write ... ok
++
++Ran 4 tests in 0.488s
++OK
++```
++
++验证：
++
++```text
++self-hash 不匹配 -> skipped，修复后仅补 result，不新增决定
++prev_hash 不匹配 -> skipped，修复后仅补 result
++正常链 -> result_only，不新增 AUTH_DECISION
++legacy termination -> 接受既有豁免形状
++checkpoint nonexistent / base+segments bytes unchanged
++```
++
++## 全量回归
++
++```text
++tests                Ran 256 in 38.086s   OK (skipped=1)
++audit_chain          Ran 129 in 80.626s   OK
++demo                 ALL CHECKS PASSED
++followers tests      Ran 9  OK
++followers real_apply Ran 6  OK
++followers proof_window Ran 7 OK
++```
++
++## 45 万事件性能（独立）
++
++参数与 R2 一致：
++
++```text
++base-events 300,000
++segment-events 150,000
++segments 12
++--legacy-at 38166
++RLIMIT_AS 512 MiB
++```
++
++DSH 在 C 上独立生成并读取：
++
++```text
++events             450,000
++last_event_id      450,000
++elapsed_s          11.527959
++max_rss_kib        187,820
++rlimit_as_mib      512
++base_bytes         132,506,459
++segment_bytes      66,214,276
++source_unchanged   true
++checkpoint_created false
++```
++
++与 Kimi 报告（12.141192s / 185,568 KiB）同量级；本次未宣称常数内存或无性能开销。
++
++## 代码审查
++
++改动：
++
++```text
++audit_chain/audited_decision.py
++tests/test_legacy_base_scan.py
++tests/test_recovery_hash_chain_r2.py（新）
++NOTE-recovery-hash-chain-r2.md（新）
++```
++
++实现：
++
++```text
++每个事件执行 self_hash_status
++合法 hash / legacy termination 豁免
++event_id -> (content16, prev32, hash32) 紧凑记录
++base 先、segment 后，按 event_id 去重
++扫描结束按 event_id 邻居验 prev_hash
++event_id 1 存在时必须 GENESIS
++坏 hash/断链/重复 id 不同内容/不可读 -> AuditBaseUnreadable
++不写 checkpoint、不改审计链
++```
++
++## 残余缺口（必须保留）
++
++### 1. 缺失 event_id 的邻居断链未被发现
++
++独立探针：在小型有效链中删除 event_id=3，再调用 `_iter_audit_events_with_base`：
++
++```text
++events_seen = 19（原 20）
++error = null
++```
++
++原因：
++
++```text
++for eid, (...):
++    previous = records.get(eid - 1)
++    if previous is not None and prev_hash != previous[2]:
++        raise
++```
++
++`event_id=3` 缺失时，event_id=4 的 `records.get(3)` 为 None，于是 event4 的 prev_hash 检查被跳过。  
++该行为属于 R2 明示的“基底/流删除”边界；但调用方不能把 R2 的 self-hash/prev 扫描理解为“任何中间事件删除都能发现”。
++
++### 2. 另一条自洽替换链仍无独立可信锚点
++
++R2 未引入独立 anchor；格式正确且自洽的替换链仍可能与真实链无法区分。  
++这是 R2 明示边界，不得用 self-hash 通过冒充全链真实性。
++
++### 3. 其余未覆盖
++
++```text
++跨进程单写者
++完整哈希链校验（含缺失/删除/替换锚点）
++base/stream 删除的记忆丢失
++发送方 unconfirmable/item_unknown 后续策略
++Windows 原生 POSIX 依赖
++```
++
++## 判定
++
++```text
++ZIP/报告/请求哈希            PASS
++MANIFEST 136/136             PASS
++R2 4/4                       PASS
++全量 256/256                 PASS（1既有skip）
++audit_chain 129              PASS
++demo/followers               PASS
++450k 性能独立复算             PASS
++self-hash/prev 目标修复       PASS
++缺失 event_id 探针            FAIL（已知边界外）
++全链真实性/替换链             NOT COVERED
++全项目完成                   NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R2 目标修复签字：ACCEPT。**
++
++签字约束：
++
++```text
++只覆盖 R2 声明的 self-hash/prev_hash/紧凑记录/旧 fixture/性能
++不覆盖缺失 event_id 的断链检测
++不覆盖另一条自洽替换链
++不覆盖跨进程、删除记忆丢失、发送方策略
++不把项目标为完成态
++```
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-11
+--- /dev/null
++++ b/review/DSH-R3-REVIEW-20261212.md
+@@ -0,0 +1,177 @@
++# DSH R3 复审签字：Prigogine event_id 空洞检测
++
++日期：2026-12-12  
++审计对象：`PRIGOGINE-RECOVERY-R3-20261211.zip`  
++审计者：DeepSeek（DSH）  
++范围：R2 独立反例——可见 event_id 中间缺失导致恢复扫描接受不完整历史
++
++## 结论
++
++**R3 目标修复 ACCEPT；审计签字有效，但不宣称全链完整性已完成。**
++
++R3 在恢复扫描中增加了可见 event_id 连续性检查，独立 event_id=3 删除探针现在 fail-closed，恢复 skipped、不写结果、不第二次决定，修复后只补真实结局。
++
++## 包校验
++
++```text
++ZIP SHA-256
++778eeda566eb49b9b38eb11cdc2346127a2aa2137bd711c25865bafca247c17e
++
++REVIEW-REQUEST-R3.md
++ea7d78a27db2c680dd85686f38479fce92250d3a46369426ed086542de590f1d
++
++VERIFICATION-R3.json
++c1606bb3fae3d633e6187f441842a893e8aa308e4420014aae4ea87422cc035e
++
++CHANGES-R3.patch
++64f2dcf63d11d1612bfc7a5e6fed883c2afe419b56b9d4c3fc67b88adde53de5
++
++MANIFEST-R3.sha256
++6bf20f1158cb34edeccab2ae6ca2c5ab2f21a3a24bd50c0a22b65e634df2c747
++
++MANIFEST 138/138 PASS
++ZIP CRC PASS
++entries 153
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r3-review-20261211
++上传 ZIP、校验 138/138、解包后隔离运行
++C 生产服务/文件未改
++```
++
++Kimi 自跑未作为签字依据。C 隔离 staging 清理命令仍受熵守卫拒绝，未重试；不在生产路径。
++
++## 3 项定向反例
++
++```text
++test_contiguous_chain_still_result_only ... ok
++test_direct_middle_gap_raises ... ok
++test_recovery_middle_gap_skips_then_recovers ... ok
++
++Ran 3 tests in 0.380s
++OK
++```
++
++验证：
++
++```text
++直接删除 event_id=3 -> AuditBaseUnreadable("audit event_id gap: missing 3")
++恢复遇 gap -> skipped，不写 result，不新增决定
++修复事件 -> result_only，只补真实结局
++连续链 -> 正常 result_only
++```
++
++## 独立缺口探针
++
++复用 R2 的小链测试，独立删除 `event_id=3`：
++
++```text
++error = AuditBaseUnreadable: audit event_id gap: missing 3
++events_seen = 19
++removed_event_id = 3
++```
++
++与 R2 的 `error=null, events_seen=19` 对照，R3 已把该反例转为 fail-closed。
++
++## 全量回归
++
++```text
++tests         Ran 259 in 37.653s   OK (skipped=1)
++audit_chain   Ran 129 in 79.871s   OK
++demo          ALL CHECKS PASSED
++followers     9/9、6/6、7/7 OK
++```
++
++R1、R2 旧恢复测试均在 259 全量内通过。
++
++## 45 万事件独立性能
++
++复用 R2 的 45 万链，RLIMIT_AS 512 MiB：
++
++```text
++events             450,000
++last_event_id      450,000
++elapsed_s          11.963923
++max_rss_kib        189,848
++rlimit_as_mib      512
++base_bytes         132,506,459
++segment_bytes      66,214,276
++source_unchanged   true
++checkpoint_created false
++```
++
++与 R2/R3 报告同量级；未宣称常数内存或无性能开销。
++
++## 代码审查
++
++唯一生产改动：
++
++```python
++ordered_ids = sorted(records)
++for previous_id, current_id in zip(ordered_ids, ordered_ids[1:]):
++    if current_id != previous_id + 1:
++        raise AuditBaseUnreadable(
++            f"audit event_id gap: missing {previous_id + 1}"
++        )
++```
++
++边界：
++
++```text
++可见范围 = 当前 records 的最小/最大 event_id
++checkpoint 从非 1 起始不被误报为中间空洞
++不强制可见范围从 1 开始
++尾部删除不产生中间 gap，仍需 anchor
++可见范围之外的缺失仍需 anchor
++```
++
++## 残余缺口（不包装为通过）
++
++### 1. 尾部/可见范围外缺失
++
++删除尾事件不会改变可见事件 id 的相邻连续性；本检查无法发现。  
++可见范围之外的缺失同样需要独立可信锚点。
++
++### 2. 自洽替换链
++
++R3 未引入锚点；格式正确且自洽的替换链仍可能不可区分。
++
++### 3. 其他边界
++
++```text
++base/stream 删除的其他记忆丢失
++发送方 unconfirmable/item_unknown 后续策略
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 138/138           PASS
++R3 3/3                     PASS
++全量 259/259               PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++45万性能                   PASS
++event_id=3 gap 探针        PASS（fail-closed）
++中间 gap 恢复跳过/修复      PASS
++尾部/范围外缺失             NOT COVERED
++自洽替换链                 NOT COVERED
++全项目完成                  NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R3 目标修复签字：ACCEPT。**
++
++签字只覆盖可见中间 event_id 连续性；不覆盖尾部/范围外缺失、自洽替换链、其他删除记忆丢失、跨进程、发送方策略和 Windows POSIX 依赖。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/DSH-R4-REVIEW-20261212.md
+@@ -0,0 +1,172 @@
++# DSH R4 复审签字：Prigogine checkpoint 尾部锚点
++
++日期：2026-12-12  
++审计对象：`PRIGOGINE-RECOVERY-R4-20261212.zip`  
++审计者：DeepSeek（DSH）  
++范围：现有 appender checkpoint 作为可选只读锚点，检查尾部删除、计数不符、尾哈希不符、自洽替换链、无锚分支
++
++## 结论
++
++**R4 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称独立密码学信任根或项目完成。**
++
++R4 在 `appender.ckpt` 存在时核对 `verified_ok/total_verified/prev_hash`，独立尾删、自洽替换链、无锚分支、恢复跳过/修复和带锚 45 万性能均通过。
++
++## 包校验
++
++```text
++ZIP SHA-256
++482b47633d57d53e4aa0369c593dd56a2fccd88b2076d3f59db2daa978a53dbe
++
++REVIEW-REQUEST-R4.md
++efa12035d575dbe2979621373a326f0430046938d95f827ac3f8cb5310b6b50c
++
++VERIFICATION-R4.json
++609425cab48dd50368628c97637bb7d36ed39cd50ad8755e3cc74b0d57c3bc43
++
++CHANGES-R4.patch
++8797511abad29fc9c9534251a88012ca5075425db9bb54dedf31ae1a4297c2aa
++
++MANIFEST-R4.sha256
++2de37b83f90972740a7da15647be7c3267386a9aa4eabc43cc6f47c405483d98
++
++MANIFEST 140/140 PASS
++ZIP CRC PASS
++entries 157
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r4-review-20261212
++上传 ZIP、校验 140/140、解包后隔离运行
++C 生产服务/文件未改
++```
++
++Kimi 自跑未作为签字依据。C staging 目录清理仍受熵守卫拒绝，未重试；不在生产路径。
++
++## 4 项定向反例
++
++```text
++test_tail_delete_with_anchor_raises ... ok
++test_self_consistent_replacement_with_old_anchor_raises ... ok
++test_missing_anchor_keeps_existing_valid_scan ... ok
++test_recovery_tail_delete_skips_then_recovers ... ok
++
++Ran 4 tests in 0.354s
++OK
++```
++
++验证：
++
++```text
++尾删 + anchor -> fail-closed，anchor 字节不变
++自洽替换链 + 旧 anchor -> fail-closed
++无 anchor -> 保留 R3 扫描（20 事件）
++恢复尾删 -> skipped，不写结果；修复后 result_only，仅补真实结局
++```
++
++## 全量回归
++
++```text
++tests         Ran 263 in 38.512s   OK (skipped=1)
++audit_chain   Ran 129 in 80.690s   OK
++demo          ALL CHECKS PASSED
++followers     9/9、6/6、7/7 OK
++```
++
++R1/R2/R3 旧恢复测试均包含在 263 全量内。
++
++## 带锚 45 万事件独立性能
++
++在 C 上为 R2 的 45 万链生成真实 `ck.json`，再用 R4 扫描：
++
++```text
++events             450,000
++last_event_id      450,000
++elapsed_s          12.497213
++max_rss_kib        189,000
++RLIMIT_AS          512 MiB
++base_bytes         132,506,459
++segment_bytes      66,214,276
++source_unchanged   true
++anchor_present     true
++anchor_unchanged   true
++```
++
++## 代码审查
++
++唯一生产改动：
++
++```python
++anchor_path = getattr(appender, "ckpt", None)
++...
++if anchor.verified_ok is not True: fail
++if anchor.total_verified != event_count: fail
++actual_tail = records[max_id].declared_hash
++if actual_tail != anchor.prev_hash: fail
++```
++
++无 checkpoint：
++
++```python
++except FileNotFoundError:
++    return  # R3 behavior, no tail guarantee
++```
++
++其他：
++
++```text
++checkpoint 只读打开，不写 checkpoint
++不修改 base/segments
++anchor 损坏/不可读/verified_ok false 一律 fail-closed
++```
++
++## 残余缺口（必须保留）
++
++### 1. checkpoint 不是独立密码学信任根
++
++攻击者若同时替换链与 checkpoint，R4 无法识别。  
++这是 R4 明示边界，不得把 anchor 通过描述为独立真实性证明。
++
++### 2. 无锚分支
++
++checkpoint 不存在时退回 R3；尾部真实性未证明。  
++R4 没有为无锚链伪造尾部锚点。
++
++### 3. 其他边界
++
++```text
++可见范围外的其他历史记忆丢失
++自洽替换链在无 anchor 时不可区分
++发送方 unconfirmable/item_unknown 后续策略
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 140/140           PASS
++R4 4/4                     PASS
++全量 263                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++带锚 45万性能               PASS
++尾删/替换链/无锚            PASS
++checkpoint 独立信任根       NOT CLAIMED
++链+锚同时替换                NOT COVERED
++无锚尾部真实性               NOT PROVEN
++全项目完成                  NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R4 目标修复签字：ACCEPT。**
++
++只覆盖“现有 appender checkpoint 存在时的只读计数/尾哈希核对”；不覆盖 checkpoint 独立信任、链+锚同时替换、无锚尾部真实性及其他边界。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/DSH-R5-REVIEW-20261212.md
+@@ -0,0 +1,169 @@
++# DSH R5 复审签字：发送方人工复核待办
++
++日期：2026-12-12  
++审计对象：`PRIGOGINE-SENDER-REVIEW-R5-20261212.zip`  
++审计者：DeepSeek（DSH）  
++范围：发送方收到 `unconfirmable` / `item_unknown` 后写 `work.review.required`，不自动重发/授权
++
++## 结论
++
++**R5 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称人工裁决流程或项目完成。**
++
++R5 在发送方自有流中追加人工复核待办，先写待办、再写 `work.result.seen`，两种追加失败、重启/删游标、多接收方、伪 offer 和结果不授权均通过独立复算。
++
++## 包校验
++
++```text
++ZIP SHA-256
++49954ef6566663d68a0d689b2cba6b2d69f7b38143eb0bfe18d126fa9eb8efbe
++
++REVIEW-REQUEST-R5.md
++18c8da3968ad65df6d51728b2f3135ef06f0da26119dd2a3ba1b66fc4a537242
++
++VERIFICATION-R5.json
++adc5f0c92746476a63e91b38671fa392c7fddab8cd8d076a7dd20b7a60d0bb7e
++
++CHANGES-R5.patch
++e24ca6bb86e3019eb79ec0b05cabf9aebe11f49c148f71e1be1855f3bd5141e1
++
++MANIFEST-R5.sha256
++2a424d1247bfc787e15c7a78c9a84ea00483b2efe881b67603ff727005080de8
++
++MANIFEST 142/142 PASS
++ZIP CRC PASS
++entries 156
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r5-review-20261212
++上传 ZIP、校验 142/142、解包后隔离运行
++C 生产服务/文件未改
++```
++
++Kimi 自跑未作为签字依据。C staging 清理仍受熵守卫拒绝，未重试；不在生产路径。
++
++## 7 项定向反例
++
++```text
++unconfirmable_requires_manual_review ... ok
++item_unknown_requires_manual_review ... ok
++other_outcomes_no_review ... ok
++review_append_failure_delays_seen ... ok
++seen_failure_after_review_no_duplicate ... ok
++multiple_receivers_distinct_reviews ... ok
++review_record_never_offer_or_echo ... ok
++
++Ran 7 tests in 0.138s
++OK
++```
++
++## 全量回归
++
++```text
++tests         Ran 270 in 37.807s   OK (skipped=1)
++audit_chain   Ran 129 in 79.471s   OK
++demo          ALL CHECKS PASSED
++followers     9/9、6/6、7/7 OK
++```
++
++## 独立旧 seen 补写探针
++
++场景：发送方自有流已有 `work.result.seen`，但缺 `work.review.required`；重新读到 peer result：
++
++```text
++review_count          1
++seen_count            1
++review_status         pending_human_review
++review_authorization  false
++```
++
++补写成立。
++
++## 代码审查
++
++新增：
++
++```text
++WORK_REVIEW_REQUIRED_KIND = "work.review.required"
++REVIEW_OUTCOMES = {"unconfirmable", "item_unknown"}
++ECHO_KINDS 加入 work.review.required
++_peer_work_offer_id 排除 review / result / result.seen
++_feed_review_required_memory 按 (peer, result_event_id) 去重
++```
++
++路径：
++
++```text
++收到 review 类 result:
++  若 review 缺失 -> append work.review.required
++  review 成功 -> review_mem.add
++  再 append work.result.seen
++  review append 失败 -> error，游标不前进
++  seen append 失败 -> error，游标不前进；review_mem 已防止重复待办
++```
++
++payload：
++
++```text
++status                 pending_human_review
++manual_review_required true
++automatic_reoffer      false
++result_is_authorization false
++fenced                 false
++outcome / work_id / peer / result_event_id
++```
++
++## 残余边界
++
++### 1. 只有待办，没有人工裁决
++
++R5 不实现人工裁决、关闭、重发或超时策略。  
++`work.review.required` 只表示“待人工复核”。
++
++### 2. 旧 seen 补写的触发条件
++
++补写依赖该结果被重新读到（删游标、结果仍在游标之后或全量重扫）。  
++如果游标已经越过结果且未删除，普通重启不会主动回扫旧 `work.result.seen`。  
++R5 未提供后台全局回扫；这是运营边界，不是自动补写保证。
++
++### 3. 其他
++
++```text
++人工复核流程
++其他历史记忆丢失
++checkpoint 独立信任根
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 142/142           PASS
++R5 7/7                     PASS
++全量 270                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++旧 seen 补写                PASS（重读触发）
++review 失败游标不前进        PASS
++seen 失败不重复待办          PASS
++review 非 offer/echo         PASS
++result_is_authorization      false
++自动重发                     false
++人工裁决流程                 NOT IMPLEMENTED
++全项目完成                   NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R5 目标修复签字：ACCEPT。**
++
++仅覆盖“记录 pending_human_review 待办、顺序、失败恢复、去重、非 offer/非授权”；不覆盖人工裁决/关闭/重发、旧结果未重读时的主动补写及其他既有边界。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/DSH-R6-REVIEW-20261212.md
+@@ -0,0 +1,152 @@
++# DSH R6 复审签字：旧 seen 主动回填复核待办
++
++日期：2026-12-12  
++审计对象：`PRIGOGINE-SENDER-BACKFILL-R6-20261212.zip`  
++审计者：DeepSeek（DSH）  
++范围：发送方在读取 peer 前，从自有流旧 `work.result.seen` 主动回填缺失的 `work.review.required`
++
++## 结论
++
++**R6 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称人工裁决流程或项目完成。**
++
++R6 不再依赖重新读到 peer 结果：普通重启、cursor 已越过结果、无 peer 结果时均可从自有流旧 seen 回填待办；失败重试、回填后 peer 重读去重、done/denied/unrecorded 不回填均通过独立复算。
++
++## 包校验
++
++```text
++ZIP SHA-256
++9966edd38f11c33250295e9445d6a3250650abb9de0ed9e26ccff7ee552e4d9a
++
++REVIEW-REQUEST-R6.md
++b603644cad1fc29ed86184d37352096a08ccf7102eafa1971003dc0b619dc605
++
++VERIFICATION-R6.json
++229257678a3d5531d22a985dbe3fb555d8a27d2cab2e2ddf4aad994ce0be4ad4
++
++CHANGES-R6.patch
++b3c073a5aa810099c3caa1c19673e5a459e48384ae587ed924bee6d47c6812c3
++
++MANIFEST-R6.sha256
++14805f402846cd4db63d6149223b6929364d8a4fe0b8595a7051fe8ced8cc753
++
++MANIFEST 144/144 PASS
++ZIP CRC PASS
++entries 158
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r6-review-20261212
++上传 ZIP、校验 144/144、解包后隔离运行
++C 生产服务/文件未改
++```
++
++Kimi 自跑未作为签字依据。C staging 清理仍受熵守卫拒绝，未重试；不在生产路径。
++
++## 5 项定向反例
++
++```text
++old_seen_backfills_after_cursor_already_passed ... ok
++item_unknown_old_seen_backfills ... ok
++other_seen_outcomes_do_not_backfill ... ok
++backfill_failure_retries_without_new_seen ... ok
++backfill_then_peer_reread_does_not_duplicate ... ok
++
++Ran 5 tests in 0.062s
++OK
++```
++
++## 全量回归
++
++```text
++tests         Ran 275 in 37.860s   OK (skipped=1)
++audit_chain   Ran 129 in 80.814s   OK
++demo          ALL CHECKS PASSED
++followers     9/9、6/6、7/7 OK
++```
++
++## 代码审查
++
++`pull_peers` 顺序：
++
++```text
++读取自有流记忆（含 review_candidates）
++→ _backfill_review_required(...)
++→ 读取 peer
++→ 保存 peer cursors
++```
++
++回填逻辑：
++
++```text
++候选 = 自有流 work.result.seen 中 outcome ∈ {unconfirmable,item_unknown}
++key = (result_peer_id, result_event_id)
++已有 review -> 跳过
++否则 append work.review.required
++成功 -> review_mem.add
++失败 -> errors 记录并继续其他候选
++```
++
++payload 与 R5 一致：
++
++```text
++status                  pending_human_review
++manual_review_required  true
++automatic_reoffer       false
++result_is_authorization false
++fenced                  false
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 144/144           PASS
++R6 5/5                     PASS
++全量 275                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++无peer结果旧seen回填         PASS
++cursor已越过回填            PASS
++失败重试不新增seen           PASS
++回填后peer重读去重           PASS
++done/denied/unrecorded不回填 PASS
++自动重发                     false
++人工裁决流程                 NOT IMPLEMENTED
++全项目完成                   NOT DECLARED
++```
++
++## 残余边界
++
++### 1. 人工裁决/关闭/重发未实现
++
++R6 只记录 pending_human_review 待办；没有人工裁决、关闭、重发或超时策略。
++
++### 2. 自有流删除
++
++回填依赖自有流仍保留旧 `work.result.seen`；自有流被删除造成的记忆丢失仍是既有边界。
++
++### 3. 回填失败与 peer
++
++回填失败候选保留到下次重试；代码本身不修改 peer cursor。  
++同一次 pull 中其他候选和 peer 继续流动；若同 peer 重读成功，会走正常 seen 路径。该语义是“失败候选不阻断其他流”，不是“整次 pull 不读 peer”。
++
++### 4. 其他
++
++```text
++其他锚点信任根
++跨进程单写者
++Windows POSIX 依赖
++全项目完成
++```
++
++## 签字
++
++**DSH 对 R6 目标修复签字：ACCEPT。**
++
++仅覆盖“自有流旧 seen 主动回填、失败重试、回填后 peer 重读去重、非 review 结果不补”；不覆盖人工裁决/关闭/重发、自有流删除、其他既有边界。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/DSH-R7R2-REVIEW-20261212.md
+@@ -0,0 +1,157 @@
++# DSH R7R2 复审签字：并发人工裁决原子性
++
++日期：2026-12-12  
++审计对象：`PRIGOGINE-HUMAN-RESOLUTION-R7R2-20261212.zip`  
++审计者：DeepSeek（DSH）  
++范围：用 stream-root 级进程内 RLock 串行化 `human_resolve_review` 全流程，修复 R7 并发双 resolution
++
++## 结论
++
++**R7R2 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称跨进程互斥或项目完成。**
++
++R7R2 将扫描、close/reoffer 决策、offer append、resolution append 全部置于 `self.loop._tick_lock` 下；同 root 不同 LocalBody 共享同一把锁，并与 tick 互斥。独立双线程 barrier 探针不再产生两条 resolution。
++
++## 包校验
++
++```text
++ZIP SHA-256
++fc4009c72472511de2d681784ea92f5eea114e3437af1138f3819f4971acc8d5
++
++REVIEW-REQUEST-R7R2.md
++d9032f2cf646e24cda2c45fd007661619dec6e231467aa374900efcbb8c6caca
++
++VERIFICATION-R7R2.json
++02b8027d944aaeefbb9976fc6053c7a4e2c9e06e49180a5fd8ee4e66a5b5b84f
++
++CHANGES-R7R2.patch
++9b60b37f095121f41f0b11b56311462bcc212cf998d20de86b822ae31b5618a3
++
++MANIFEST-R7R2.sha256
++8cdff73a22091577ef0777eea5d211512c9ce9d0905f36dc2dc20ec3e7a0f2ec
++
++MANIFEST 146/146 PASS
++ZIP CRC PASS
++entries 160
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r7r2-review-20261212
++上传 ZIP、校验 146/146、解包后隔离运行
++C 生产服务/文件未改
++```
++
++## 9 项定向/并发测试
++
++```text
++close one-shot                          ok
++concurrent close/close                  ok
++concurrent close/reoffer                ok
++concurrent reoffer/reoffer              ok
++invalid requests                        ok
++offer failure retry                     ok
++reoffer new id/denied receiver          ok
++resolution failure no duplicate offer   ok
++resolved not offer/echo                 ok
++
++Ran 9 tests in 0.510s
++OK
++```
++
++## 独立并发探针
++
++两个不同 `LocalBody`、同 stream root、双线程 barrier，resolution append 前延迟：
++
++```text
++same_lock = true
++results = ["already_resolved", "closed"]
++resolved_count = 1
++resolved_status = ["closed"]
++```
++
++R7 原来的 `resolved_count=2` 已消失。
++
++## 全量
++
++```text
++tests        284/284 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 代码审查
++
++公开入口：
++
++```python
++with self.loop._tick_lock:
++    return self._human_resolve_review_unlocked(...)
++```
++
++锁：
++
++```text
++BodyLoop._tick_lock
++按 stream root 由 _tick_lock_for() 共享
++同 root 不同 LocalBody 使用同一 RLock
++tick 与 human_resolve_review 互斥
++```
++
++覆盖：
++
++```text
++scan own stream
++close/reoffer 决策
++offer append
++resolution append
++```
++
++未覆盖：
++
++```text
++跨进程锁
++跨进程操作者协调
++```
++
++这些与 R7R2 声明一致，不把进程内锁冒充跨进程互斥。
++
++## 残余边界
++
++```text
++跨进程操作者协调 / 单写入者纪律
++human_initiated 仅进程内角色标签，不是 OS/密码学身份认证
++多待办批量协调
++自动重发
++自有流删除、锚点信任根、Windows POSIX 依赖
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 146/146           PASS
++R7R2 9/9                   PASS
++全量 284                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++同 root 不同 LocalBody 锁    PASS
++close/close                PASS（1条）
++close/reoffer              PASS（一个裁决）
++reoffer/reoffer            PASS（1条/1个新offer）
++R7 并发 blocker            FIXED
++跨进程互斥                 NOT CLAIMED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R7R2 并发修复签字：ACCEPT。**
++
++只覆盖进程内、同 stream root 的人工裁决原子性；不覆盖跨进程、身份认证、批量协调、自动重发及其他既有边界。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-12
+--- /dev/null
++++ b/review/DSH-R8-REVIEW-20261213.md
+@@ -0,0 +1,170 @@
++# DSH R8 复审签字：共享写入锁、锁顺序与人工索引
++
++日期：2026-12-13  
++审计对象：`PRIGOGINE-RECOVERY-R8-20261213.zip`  
++审计者：DeepSeek（DSH）  
++范围：R8 的 stream-root 共享写入锁、tick→write 锁顺序、人工决议索引、并发反例
++
++## 结论
++
++**R8 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称跨进程互斥、身份认证或项目完成。**
++
++R8 将 EventStream 写入锁按 resolved root 共享，`offer_work`、`pull_peers`、`tick`、`human_resolve_review` 统一使用 tick 锁 → 写锁；人工决议索引为可丢弃缓存，签名变化/损坏时回扫。独立并发探针与 14 项定向测试均通过。
++
++## 包校验
++
++```text
++ZIP SHA-256
++7046e75349226ec4fb807d33946cdd545495264b73356590ad09f559f30b12c7
++
++REVIEW-REQUEST-R8.md
++ed1cd4f8a2415a84e0f13a256ea85a978f4e27b41604d222d2d5dce4785b9472
++
++VERIFICATION-R8.json
++50616347e5c2241e8388a408c585d844cf08381c2f0307ca142930e098536b4b
++
++CHANGES-R8.patch
++b6de8aafe30d46a353d06f07537085193f3ec3a3b1c1981d03f65fd8017446e3
++
++MANIFEST-R8.sha256
++d1430edd60fb25d419a9b869ffe9f20105292bb22949fd2aae2c44fea3638292
++
++MANIFEST 200/200 PASS
++ZIP CRC PASS
++entries 202
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r8-review-20261213
++上传 ZIP、校验 200/200、解包后隔离运行
++C 生产服务/文件未改
++```
++
++## 14 项定向＋并发
++
++```text
++write_lock_is_shared_and_negative_control ... ok
++tick_then_write_lock_order ... ok
++offer_and_pull_peers_concurrent_complete_once ... ok
++offer_and_tick_concurrent_no_duplicate_decisions ... ok
++review_index_drop_corruption_and_append_rebuild ... ok
++close_is_one_shot_and_never_reoffers ... ok
++concurrent_close_close_has_one_resolution ... ok
++concurrent_close_reoffer_has_one_winner ... ok
++concurrent_reoffer_reoffer_has_one_new_offer ... ok
++invalid_requests_create_nothing ... ok
++offer_failure_leaves_resolution_unwritten_and_retries ... ok
++reoffer_new_id_and_receiver_denied ... ok
++resolution_failure_after_offer_no_duplicate_offer ... ok
++resolved_not_offer_or_echo ... ok
++
++Ran 14 tests in 0.869s
++OK
++```
++
++## 独立并发探针
++
++R7R2 原始探针复跑 R8（两个不同 LocalBody、同 root、双线程 barrier、resolution append 前延迟）：
++
++```text
++same_lock = true
++results = ["already_resolved", "closed"]
++resolved_count = 1
++resolved_status = ["closed"]
++```
++
++R7 的 `resolved_count=2` 不再出现。
++
++## 全量
++
++```text
++tests        289/289 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 代码审查
++
++EventStream：
++
++```text
++_WRITE_LOCKS 按 Path(root).resolve() + normcase 共享
++每个 EventStream._lock 指向同一 root 的 RLock
++append/分段滚动在写锁内
++```
++
++LocalBody：
++
++```text
++pull_peers 公开入口 -> tick lock -> _pull_peers_unlocked
++offer_work 公开入口 -> tick lock -> _offer_work_unlocked
++tick -> tick lock -> pull_peers（重入）-> loop.tick（重入）
++human_resolve_review -> tick lock -> _human_resolve_review_unlocked
++锁顺序固定 tick -> write
++```
++
++人工索引：
++
++```text
++_review_index = None 可丢弃
++_review_signature = segments 的 dev/ino/size/mtime_ns
++索引签名不匹配、字段非法或 target 缺失 -> 丢弃并重扫
++扫描期间签名变化 -> 重试一次，仍变化 -> EventStreamIntegrityError
++索引不是权威，流是权威
++```
++
++## 签字件复制
++
++`SIGNATURE-COPY-RESULT.json` 的 17 个文件（14 签字件 + 3 累积索引）：
++
++```text
++copied_exact 17
++bad 0
++```
++
++R7 初版未签谱系保留，未把 R7 当作已签。
++
++## 残余边界
++
++```text
++锁仅进程内；跨进程仍需单写入者/单操作者
++human_initiated 只是角色标签，不是 OS/密码学身份认证
++多待办批量协调、自动重发未实现
++自有流删除、锚点信任根
++无 LICENSE
++pyproject 仅打包 prigogine*，audit_chain/followers 打包未解决
++Windows 原生 POSIX 依赖
++未部署
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 200/200           PASS
++R8 14/14                   PASS
++全量 289                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++同 root 共享写锁            PASS
++tick→write 顺序             PASS
++offer/pull/tick 并发        PASS
++人工索引丢弃/重建           PASS
++人工并发原子性              PASS（进程内）
++跨进程互斥                 NOT CLAIMED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R8 目标修复签字：ACCEPT。**
++
++仅覆盖进程内共享写锁、锁顺序、人工索引可丢弃性和同 root 人工/自动并发原子性；不覆盖跨进程、身份认证、许可证、打包、Windows POSIX 及其他既有边界。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/DSH-R9-REVIEW-20261213.md
+@@ -0,0 +1,165 @@
++# DSH R9 复审签字：wheel 打包与兼容导入
++
++日期：2026-12-13  
++审计对象：`PRIGOGINE-PACKAGING-R9-20261213.zip`  
++审计者：DeepSeek（DSH）  
++范围：pyproject 包发现、wheel 内容、干净安装导入、top-level 兼容模块
++
++## 结论
++
++**R9 目标修复 ACCEPT（限定范围）；审计签字有效，但不宣称项目完成或部署。**
++
++wheel 包含 `prigogine*`、`audit_chain*`、`followers*`、两个 compat 模块；从解包 wheel 的 `/tmp` 目录导入 `prigogine`、`audit_chain`、`audit_chain.audited_decision`、`followers`、`followers.follower_streaming`、`followers.streaming_apply`、`smmb_mind_contract`、`streaming_apply` 均成功。
++
++## 包校验
++
++```text
++ZIP SHA-256
++53fbac7337641905d40fc138d485e87a94cda167759b415d9041fc16006d22df
++
++REVIEW-REQUEST-R9.md
++44938e614aed92c912d42cf8aa2d3982a7c809b54e2d8aa9bfc24c1047decf65
++
++VERIFICATION-R9.json
++4d18d2bdc848d4eeb4041fc996e0819465fc041cacee924183403484b19cc07c
++
++CHANGES-R9.patch
++b5f40fa287911f5a5251bd2d4872cd25d3cdeab0866f61f579851f15a5918110
++
++MANIFEST-R9.sha256
++0fbc5131ff8c4e67733317813606f4e6cdf6970c32cb65f7a69c3313b47b2554
++
++MANIFEST 228/228 PASS
++ZIP CRC PASS
++entries 230
++```
++
++## 最终 wheel
++
++```text
++dist/prigogine_demon-0.1.0-py3-none-any.whl
++SHA-256 e6eb1d6e5def142737966d1ef5e6f9a2a9bc2773650ce68f635dc49551d0f728
++bytes 156549
++entries 56
++```
++
++## 独立安装导入
++
++不依赖源码 cwd：把 wheel 解到 `/tmp/r9-site`，从 `/tmp` 启动。
++
++成功：
++
++```text
++prigogine
++audit_chain
++audit_chain.audited_decision
++audit_chain.streaming_chain
++followers
++followers.follower_streaming
++followers.streaming_apply
++smmb_mind_contract
++streaming_apply
++```
++
++兼容模块功能：
++
++```text
++smmb_mind_contract.SCHEMA == "smmb.mind_state.v1"
++authority_digest(...) 长度 64
++streaming_apply.ApplyStats().start_offset == 0
++StreamingCommittedApplier 可导入
++audit_chain.audited_decision.AuditedGearDecider 可导入
++```
++
++隔离 wheel 兼容测试：
++
++```text
++Ran 2 tests
++OK
++```
++
++## wheel 内容
++
++```text
++prigogine/...
++audit_chain/...
++followers/...
++followers/source-b/smmb_mind_contract.py
++smmb_mind_contract.py
++streaming_apply.py
++dist-info/METADATA
++dist-info/RECORD
++```
++
++关键 wheel 文件与源码逐字节一致：
++
++```text
++smmb_mind_contract.py          MATCH
++streaming_apply.py             MATCH
++audit_chain/audited_decision.py MATCH
++prigogine/event_stream.py      MATCH
++```
++
++## 全量回归
++
++```text
++tests        291/291 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 兼容加载方式
++
++```text
++smmb_mind_contract.py:
++  从 followers/source-b/smmb_mind_contract.py 按文件加载
++  先 sys.modules[_SPEC.name] = _IMPL
++  再 exec_module，dataclass 可构造
++  再复制公开名字到顶层模块
++
++streaming_apply.py:
++  从 followers/streaming_apply.py 按文件加载
++  同样注册/加载/复制
++```
++
++未复制实现、未改变 follower 行为或授权语义；兼容模块仅导出。
++
++## 残余边界
++
++```text
++跨进程锁/身份认证
++自动重发/审计信任根
++无 LICENSE
++Windows 原生 POSIX 依赖
++wheel 仍包含 audit_chain/followers 测试模块（非顶层 tests）
++pyproject 仅声明包，不含许可证元数据
++未 commit/push/部署
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 228/228           PASS
++wheel 哈希/大小             PASS
++wheel 内容                  PASS
++干净安装导入                PASS
++兼容模块功能                PASS
++291/291                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++顶层 tests 未入 wheel       符合声明
++LICENSE/Windows/跨进程      NOT COVERED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R9 打包修复签字：ACCEPT。**
++
++仅覆盖 wheel 内容、干净安装导入、兼容导出和回归；不覆盖许可证、Windows POSIX、跨进程、部署或全项目完成。
++
++- 审计方：DSH（DeepSeek Harness）
++- 时间：2026-12-13
+--- /dev/null
++++ b/review/DeepSeek-R8-review-result.txt
+@@ -0,0 +1,156 @@
++R8 审计完成：**目标修复 ACCEPT，签字有效；锁仅进程内，不宣称项目完成。**
++
++## 包校验
++
++```text
++ZIP SHA-256
++7046e75349226ec4fb807d33946cdd545495264b73356590ad09f559f30b12c7
++
++REVIEW-REQUEST-R8.md
++ed1cd4f8a2415a84e0f13a256ea85a978f4e27b41604d222d2d5dce4785b9472
++
++VERIFICATION-R8.json
++50616347e5c2241e8388a408c585d844cf08381c2f0307ca142930e098536b4b
++
++CHANGES-R8.patch
++b6de8aafe30d46a353d06f07537085193f3ec3a3b1c1981d03f65fd8017446e3
++
++MANIFEST 200/200 PASS
++ZIP CRC PASS
++entries 202
++```
++
++## 独立复算环境
++
++```text
++C / Python 3.11.6
++/root/entropy-staging/dsh-r8-review-20261213
++上传 ZIP、校验 200/200、解包后隔离运行
++C 生产服务/文件未改
++```
++
++## 14/14 定向＋并发
++
++```text
++write lock shared / negative control     ok
++tick -> write lock order                 ok
++offer + pull_peers concurrent once       ok
++offer + tick no duplicate decisions      ok
++review index drop/corrupt/append rebuild ok
++close one-shot                           ok
++close / close concurrent                 ok
++close / reoffer concurrent               ok
++reoffer / reoffer concurrent             ok
++invalid requests                         ok
++offer failure retry                      ok
++reoffer new id / receiver denied         ok
++resolution failure no duplicate offer    ok
++resolved not offer/echo                  ok
++
++Ran 14 tests in 0.869s
++OK
++```
++
++## 独立并发探针
++
++两个不同 LocalBody、同 root、双线程 barrier、resolution append 前延迟：
++
++```text
++same_lock = true
++results = ["already_resolved", "closed"]
++resolved_count = 1
++resolved_status = ["closed"]
++```
++
++R7 的 2 条 closed 不再出现。
++
++## 全量
++
++```text
++tests        289/289 OK（skipped=1）
++audit_chain  129/129 OK
++demo         ALL CHECKS PASSED
++followers    9/9、6/6、7/7 OK
++```
++
++## 代码审查
++
++```text
++EventStream._WRITE_LOCKS 按 resolved root 共享
++同一 root 的 EventStream 使用同一 RLock
++append / 分段滚动在写锁内
++
++LocalBody:
++  pull_peers -> tick lock
++  offer_work -> tick lock
++  tick -> tick lock -> pull_peers/loop.tick（RLock 重入）
++  human_resolve_review -> tick lock
++  锁顺序固定 tick -> write
++
++人工索引:
++  可丢弃内存索引
++  签名 = segments dev/ino/size/mtime_ns
++  签名变化/损坏/字段非法 -> 丢弃重扫
++  索引不是权威，流是权威
++```
++
++## 签字件复制
++
++```text
++SIGNATURE-COPY-RESULT.json
++copied_exact 17（14 签字件 + 3 累积索引）
++bad 0
++```
++
++## 残余边界
++
++```text
++锁仅进程内；跨进程仍需单写入者/单操作者
++human_initiated 只是角色标签，不是身份认证
++多待办批量协调、自动重发未实现
++自有流删除、锚点信任根
++无 LICENSE
++pyproject 仅打包 prigogine*；audit_chain/followers 打包未解决
++Windows 原生 POSIX 依赖
++未部署
++全项目完成
++```
++
++## 判定
++
++```text
++包校验                     PASS
++MANIFEST 200/200           PASS
++R8 14/14                   PASS
++全量 289                    PASS（1既有skip）
++audit_chain 129            PASS
++demo/followers             PASS
++同 root 共享写锁            PASS
++tick→write 顺序             PASS
++offer/pull/tick 并发        PASS
++人工索引丢弃/重建           PASS
++人工并发原子性              PASS（进程内）
++跨进程互斥                 NOT CLAIMED
++全项目完成                 NOT DECLARED
++```
++
++## 签字
++
++**DSH 对 R8 目标修复签字：ACCEPT。**
++
++仅覆盖进程内共享写锁、锁顺序、人工索引可丢弃性及同 root 并发原子性；不覆盖跨进程、身份认证、许可证、打包、Windows POSIX 及其他既有边界。
++
++## 文件
++
++- [R8 复审签字报告](C:\Users\HUAWEI\Documents\kimi\tasks\2026-11-08\08-38-24-88e28374\prigogine-demon-r8\review\DSH-R8-REVIEW-20261213.md)
++- [R8 签字状态单](C:\Users\HUAWEI\Documents\kimi\tasks\2026-11-08\08-38-24-88e28374\prigogine-demon-r8\review\ATTESTATION-DSH-R8-20261213.md)
++
++```text
++报告 SHA-256
++DB40BE1712C478CA9E2A3791B574299FBBDF55A75185D53B227A7E19E555AD4B
++
++状态单 SHA-256
++2C908A17B5637AEEDDE1000DC3AF4FFC60E880489F401C84F3CE3B89EA2DD6BA
++```
++
++附注：C 隔离 staging 清理仍受熵守卫拒绝，未重试；不在生产路径，原 D 盘工作区未改。--- /dev/null
++++ b/review/r10-audit-chain.txt
+@@ -0,0 +1,7 @@
++...............................................................................................................................
++base_bytes=52869257 block_hash_peak_traced={1048576: 2107975, 4194304: 8394849}
++..
++----------------------------------------------------------------------
++Ran 129 tests in 79.778s
++
++OK
+--- /dev/null
++++ b/review/r10-build-exit.txt
+@@ -0,0 +1 @@
++1
+--- /dev/null
++++ b/review/r10-build.txt
+@@ -0,0 +1,15 @@
++Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
++Processing ./.
++  Preparing metadata (pyproject.toml): started
++  Preparing metadata (pyproject.toml): finished with status 'done'
++Building wheels for collected packages: prigogine-demon
++  Building wheel for prigogine-demon (pyproject.toml): started
++  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
++  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=156549 sha256=05d256ca80cd62ad890a8d5e1c8b0ac85ef9f40eea8e1fe675df83e3fc418c96
++  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
++Successfully built prigogine-demon
++Traceback (most recent call last):
++  File "<string>", line 1, in <module>
++    import zipfile,pathlib,hashlib; p=next(pathlib.Path('dist').glob('*.whl')); z=zipfile.ZipFile(p); names=set(z.namelist()); tests=[n for n in names if n.split('/')[-1].startswith('test_')]; assert not tests,tests; required={'prigogine/body_loop.py','audit_chain/streaming_chain.py','followers/follower_streaming.py','smmb_mind_contract.py','streaming_apply.py'}; assert required<=names,required-names; print('R10_WHEEL_CONTENTS_PASS',len(names),p.stat().st_size); print('WHEEL_SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
++                                                                                                                                                                                                        ^^^^^^^^^
++AssertionError: ['audit_chain/test_tick_reconcile.py', 'followers/tests/test_streaming_apply.py', 'audit_chain/test_derived_gear_rule.py', 'audit_chain/test_divergence_memory.py', 'audit_chain/test_reconcile_cursor.py', 'audit_chain/test_audit_results.py', 'followers/real_apply/test_real_apply.py', 'audit_chain/test_observe_gear.py', 'audit_chain/test_audited_decision.py', 'audit_chain/test_side_current.py', 'followers/proof_window/test_proof_window.py', 'audit_chain/test_merkle_prefix.py', 'audit_chain/test_body_loop_audited.py', 'audit_chain/test_body_loop_observe_display.py', 'audit_chain/test_streaming_chain.py', 'audit_chain/test_incremental_append.py', 'audit_chain/test_gear_cross_check.py']
+--- /dev/null
++++ b/review/r10-core-exits.txt
+@@ -0,0 +1,4 @@
++tests=0
++audit_chain=0
++demo=0
++followers=0
+--- /dev/null
++++ b/review/r10-demo.txt
+@@ -0,0 +1,17 @@
++[1] chain verified ok=True total=60 legacy_exemptions=[30] chain_derived_gear=2
++[2] upstream absent
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": 2, "server_gear_display": 2, "server_gear_origin": "cross_checked:segment_state"}
++[3] authorized tick (explore, claimed_gear=4)
++  tick: {"status": "ok", "reason": "work_done", "fenced": false, "server_gear": 2, "audit_event_id": 61, "work_event_id": 62, "poll_event_id": 63, "work_recorded": true, "poll_recorded": true}
++[4] denied tick (shell needs gear 4, claimed_gear=4 ignored)
++  tick: {"status": "denied", "reason": "server_gear_below_required", "fenced": false, "server_gear": 2}
++[5] authorized tick, WORK_DONE append fails
++  tick: {"status": "result_unrecorded", "reason": "authorized_result_not_recorded", "fenced": false, "server_gear": 2, "audit_event_id": 65, "work_event_id": null, "poll_event_id": null, "work_recorded": false, "poll_recorded": false}
++[6] audit chain tail: ['59:TOOL_CALL', '60:TOOL_CALL', '61:AUTH_DECISION', '62:WORK_DONE', '63:POLL_OK', '64:AUTH_DECISION', '65:AUTH_DECISION']
++[7] read-only reconcile: trusted=True scanned=65 incomplete_work=[(65, 'explore')] work_without_poll=0
++[8] cursor first run: trusted=True scanned=65 incomplete=1
++    cursor resume:    trusted=True from_cursor=True scanned=0 incomplete=1
++[9] audit chain unchanged by reconciliation: True
++[10] upstream absent, segment state.json unreadable
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": null, "server_gear_display": "unknown", "server_gear_origin": "top_level_unreadable:segment_state"}
++ALL CHECKS PASSED
+--- /dev/null
++++ b/review/r10-filter-wheel-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r10-filter-wheel.txt
+@@ -0,0 +1,3 @@
++{'wheel': 'prigogine-demon/dist/prigogine_demon-0.1.0-py3-none-any.whl', 'removed_test_modules': ['audit_chain/test_audit_results.py', 'audit_chain/test_audited_decision.py', 'audit_chain/test_body_loop_audited.py', 'audit_chain/test_body_loop_observe_display.py', 'audit_chain/test_derived_gear_rule.py', 'audit_chain/test_divergence_memory.py', 'audit_chain/test_gear_cross_check.py', 'audit_chain/test_incremental_append.py', 'audit_chain/test_merkle_prefix.py', 'audit_chain/test_observe_gear.py', 'audit_chain/test_reconcile_cursor.py', 'audit_chain/test_side_current.py', 'audit_chain/test_streaming_chain.py', 'audit_chain/test_tick_reconcile.py', 'followers/proof_window/test_proof_window.py', 'followers/real_apply/test_real_apply.py', 'followers/tests/test_streaming_apply.py'], 'removed_count': 17}
++R10_WHEEL_CONTENTS_PASS 39 115479
++WHEEL_SHA256 69aebd37fe69a44c60507029ac9c600df25fc7843506ae2e25424519e31026ed
+--- /dev/null
++++ b/review/r10-followers.txt
+@@ -0,0 +1,15 @@
++.........
++----------------------------------------------------------------------
++Ran 9 tests in 0.493s
++
++OK
++......
++----------------------------------------------------------------------
++Ran 6 tests in 24.450s
++
++OK
++.......
++----------------------------------------------------------------------
++Ran 7 tests in 102.429s
++
++OK
+--- /dev/null
++++ b/review/r10-full-tests.txt
+@@ -0,0 +1,5 @@
++......................................................................................................s............................................................................................................................................................................................
++----------------------------------------------------------------------
++Ran 291 tests in 39.221s
++
++OK (skipped=1)
+--- /dev/null
++++ b/review/r10-install-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r10-install.txt
+@@ -0,0 +1,6 @@
++Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
++Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
++Installing collected packages: prigogine-demon
++Successfully installed prigogine-demon-0.1.0
++WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++R10_IMPORTS_OK smmb.mind_state.v1
+--- /dev/null
++++ b/review/r11-audit-chain.txt
+@@ -0,0 +1,7 @@
++................................................................................................................................
++base_bytes=52869257 block_hash_peak_traced={1048576: 2107975, 4194304: 8394849}
++.
++----------------------------------------------------------------------
++Ran 129 tests in 79.885s
++
++OK
+--- /dev/null
++++ b/review/r11-core-exits.txt
+@@ -0,0 +1,4 @@
++tests=0
++audit_chain=0
++demo=0
++followers=0
+--- /dev/null
++++ b/review/r11-demo.txt
+@@ -0,0 +1,17 @@
++[1] chain verified ok=True total=60 legacy_exemptions=[30] chain_derived_gear=2
++[2] upstream absent
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": 2, "server_gear_display": 2, "server_gear_origin": "cross_checked:segment_state"}
++[3] authorized tick (explore, claimed_gear=4)
++  tick: {"status": "ok", "reason": "work_done", "fenced": false, "server_gear": 2, "audit_event_id": 61, "work_event_id": 62, "poll_event_id": 63, "work_recorded": true, "poll_recorded": true}
++[4] denied tick (shell needs gear 4, claimed_gear=4 ignored)
++  tick: {"status": "denied", "reason": "server_gear_below_required", "fenced": false, "server_gear": 2}
++[5] authorized tick, WORK_DONE append fails
++  tick: {"status": "result_unrecorded", "reason": "authorized_result_not_recorded", "fenced": false, "server_gear": 2, "audit_event_id": 65, "work_event_id": null, "poll_event_id": null, "work_recorded": false, "poll_recorded": false}
++[6] audit chain tail: ['59:TOOL_CALL', '60:TOOL_CALL', '61:AUTH_DECISION', '62:WORK_DONE', '63:POLL_OK', '64:AUTH_DECISION', '65:AUTH_DECISION']
++[7] read-only reconcile: trusted=True scanned=65 incomplete_work=[(65, 'explore')] work_without_poll=0
++[8] cursor first run: trusted=True scanned=65 incomplete=1
++    cursor resume:    trusted=True from_cursor=True scanned=0 incomplete=1
++[9] audit chain unchanged by reconciliation: True
++[10] upstream absent, segment state.json unreadable
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": null, "server_gear_display": "unknown", "server_gear_origin": "top_level_unreadable:segment_state"}
++ALL CHECKS PASSED
+--- /dev/null
++++ b/review/r11-filter-wheel-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r11-filter-wheel.txt
+@@ -0,0 +1,3 @@
++{'wheel': 'prigogine-demon/dist/prigogine_demon-0.1.0-py3-none-any.whl', 'removed_test_modules': ['followers/bench/memory_bench.py', 'followers/proof_window/measure_retention.py', 'followers/proof_window/proof_retention.py', 'followers/proof_window/window_harness.py', 'followers/real_apply/compare_real_apply.py', 'followers/real_apply/profile_legacy.py', 'followers/real_apply/synth_real.py', 'followers/tests/__init__.py', 'followers/tests/synth.py'], 'removed_count': 9}
++R11_WHEEL_CONTENTS_PASS 30 102134
++WHEEL_SHA256 d26fe43e1d202dc7c942059fdd79b65065be3a7ec75e8c696f6b0653ddabccce
+--- /dev/null
++++ b/review/r11-followers.txt
+@@ -0,0 +1,15 @@
++.........
++----------------------------------------------------------------------
++Ran 9 tests in 0.457s
++
++OK
++......
++----------------------------------------------------------------------
++Ran 6 tests in 24.293s
++
++OK
++.......
++----------------------------------------------------------------------
++Ran 7 tests in 103.248s
++
++OK
+--- /dev/null
++++ b/review/r11-full-tests.txt
+@@ -0,0 +1,5 @@
++......................................................................................................s............................................................................................................................................................................................
++----------------------------------------------------------------------
++Ran 291 tests in 39.473s
++
++OK (skipped=1)
+--- /dev/null
++++ b/review/r11-install-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r11-install.txt
+@@ -0,0 +1,6 @@
++Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
++Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
++Installing collected packages: prigogine-demon
++Successfully installed prigogine-demon-0.1.0
++WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++R11_IMPORTS_OK smmb.mind_state.v1
+--- /dev/null
++++ b/review/r12-audit-chain.txt
+@@ -0,0 +1,7 @@
++..............................................................................................................................
++base_bytes=52869257 block_hash_peak_traced={1048576: 2107975, 4194304: 8394849}
++...
++----------------------------------------------------------------------
++Ran 129 tests in 80.425s
++
++OK
+--- /dev/null
++++ b/review/r12-core-exits.txt
+@@ -0,0 +1,4 @@
++tests=0
++audit_chain=0
++demo=0
++followers=0
+--- /dev/null
++++ b/review/r12-demo.txt
+@@ -0,0 +1,17 @@
++[1] chain verified ok=True total=60 legacy_exemptions=[30] chain_derived_gear=2
++[2] upstream absent
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": 2, "server_gear_display": 2, "server_gear_origin": "cross_checked:segment_state"}
++[3] authorized tick (explore, claimed_gear=4)
++  tick: {"status": "ok", "reason": "work_done", "fenced": false, "server_gear": 2, "audit_event_id": 61, "work_event_id": 62, "poll_event_id": 63, "work_recorded": true, "poll_recorded": true}
++[4] denied tick (shell needs gear 4, claimed_gear=4 ignored)
++  tick: {"status": "denied", "reason": "server_gear_below_required", "fenced": false, "server_gear": 2}
++[5] authorized tick, WORK_DONE append fails
++  tick: {"status": "result_unrecorded", "reason": "authorized_result_not_recorded", "fenced": false, "server_gear": 2, "audit_event_id": 65, "work_event_id": null, "poll_event_id": null, "work_recorded": false, "poll_recorded": false}
++[6] audit chain tail: ['59:TOOL_CALL', '60:TOOL_CALL', '61:AUTH_DECISION', '62:WORK_DONE', '63:POLL_OK', '64:AUTH_DECISION', '65:AUTH_DECISION']
++[7] read-only reconcile: trusted=True scanned=65 incomplete_work=[(65, 'explore')] work_without_poll=0
++[8] cursor first run: trusted=True scanned=65 incomplete=1
++    cursor resume:    trusted=True from_cursor=True scanned=0 incomplete=1
++[9] audit chain unchanged by reconciliation: True
++[10] upstream absent, segment state.json unreadable
++  tick: {"status": "continue", "reason": "upstream_absent", "fenced": false, "server_gear": null, "server_gear_display": "unknown", "server_gear_origin": "top_level_unreadable:segment_state"}
++ALL CHECKS PASSED
+--- /dev/null
++++ b/review/r12-filter-wheel-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r12-filter-wheel.txt
+@@ -0,0 +1,3 @@
++{'wheel': 'prigogine-demon/dist/prigogine_demon-0.1.0-py3-none-any.whl', 'removed_test_modules': ['audit_chain/bench.py', 'audit_chain/bench_fingerprint.py', 'audit_chain/bench_mmr.py', 'audit_chain/bench_resume.py', 'audit_chain/gen_chain.py'], 'removed_count': 5}
++R12_WHEEL_CONTENTS_PASS 25 96034
++WHEEL_SHA256 7276d667031a4a57ede6fd40d77bc973e52d6609232b612da6eb6d3e3ad719c2
+--- /dev/null
++++ b/review/r12-followers.txt
+@@ -0,0 +1,15 @@
++.........
++----------------------------------------------------------------------
++Ran 9 tests in 0.464s
++
++OK
++......
++----------------------------------------------------------------------
++Ran 6 tests in 24.197s
++
++OK
++.......
++----------------------------------------------------------------------
++Ran 7 tests in 104.575s
++
++OK
+--- /dev/null
++++ b/review/r12-full-tests.txt
+@@ -0,0 +1,5 @@
++......................................................................................................s............................................................................................................................................................................................
++----------------------------------------------------------------------
++Ran 291 tests in 38.560s
++
++OK (skipped=1)
+--- /dev/null
++++ b/review/r12-install-exit.txt
+@@ -0,0 +1 @@
++0
+--- /dev/null
++++ b/review/r12-install.txt
+@@ -0,0 +1,6 @@
++Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
++Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
++Installing collected packages: prigogine-demon
++Successfully installed prigogine-demon-0.1.0
++WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
++R12_IMPORTS_OK smmb.mind_state.v1
+--- /dev/null
++++ b/review/strip_wheel_tests.py
+@@ -0,0 +1,31 @@
++from pathlib import Path
++import sys
++import zipfile
++
++path = Path(sys.argv[1])
++filtered = path.with_name(path.name + '.filtered')
++aux_prefixes = ('followers/tests/', 'followers/real_apply/', 'followers/proof_window/', 'followers/bench/')
++audit_bench_files = {
++    'audit_chain/bench.py', 'audit_chain/bench_fingerprint.py',
++    'audit_chain/bench_mmr.py', 'audit_chain/bench_resume.py', 'audit_chain/gen_chain.py',
++}
++removed = []
++with zipfile.ZipFile(path, 'r') as source, zipfile.ZipFile(filtered, 'w') as target:
++    for info in source.infolist():
++        basename = Path(info.filename).name
++        if basename.startswith('test_') or info.filename.startswith(aux_prefixes) or info.filename in audit_bench_files:
++            removed.append(info.filename)
++            continue
++        data = source.read(info.filename)
++        if info.filename.endswith('.dist-info/RECORD'):
++            lines = data.decode('utf-8').splitlines(keepends=True)
++            data = ''.join(
++                line for line in lines
++                if not Path(line.split(',', 1)[0]).name.startswith('test_')
++                and not line.split(',', 1)[0].startswith(aux_prefixes)
++                and line.split(',', 1)[0] not in audit_bench_files
++            ).encode('utf-8')
++        target.writestr(info, data)
++if filtered.exists():
++    filtered.replace(path)
++print({'wheel': str(path), 'removed_test_modules': removed, 'removed_count': len(removed)})

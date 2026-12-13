@@ -1,0 +1,22 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: prigogine-demon
+  Building wheel for prigogine-demon (pyproject.toml): started
+  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
+  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=155947 sha256=cdb6f4313d0649b18f17c877e1b8e2a413344a76174055ac715fd581a27c7d1f
+  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
+Successfully built prigogine-demon
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
+Installing collected packages: prigogine-demon
+Successfully installed prigogine-demon-0.1.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import prigogine,audit_chain,followers; from prigogine.event_stream import EventStream; import audit_chain.streaming_chain; import followers.follower_streaming; import smmb_mind_contract; print('IMPORTS_OK',prigogine.__file__,audit_chain.__path__,followers.__path__,smmb_mind_contract.SCHEMA)
+                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/entropy-staging/prigogine-r9-install/followers/follower_streaming.py", line 23, in <module>
+    from streaming_apply import StreamingCommittedApplier
+ModuleNotFoundError: No module named 'streaming_apply'

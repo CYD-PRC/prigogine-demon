@@ -1,3 +1,0 @@
-{"event_id":"268c602f-7c5b-4237-9f05-5ce791ca6e21","ts":1796948022.2761502,"kind":"upstream.absent","payload":{"body_id":"demo-body","ts_local":1796948022.2761326,"edge":"begin"}}
-{"event_id":"ce9c4241-9b16-4074-ae77-79e8af6636f9","ts":1796948022.2793407,"kind":"upstream.present","payload":{"body_id":"demo-body","ts_local":1796948022.2793264,"edge":"end"}}
-{"event_id":"38ced02e-dfc0-4c0f-8423-a1d502ae8e02","ts":1796948022.2959387,"kind":"upstream.absent","payload":{"body_id":"demo-body","ts_local":1796948022.2959204,"edge":"begin"}}

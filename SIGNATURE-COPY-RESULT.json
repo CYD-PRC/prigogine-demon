@@ -1,0 +1,94 @@
+{
+  "files": [
+    {
+      "path": "review/ATTESTATION-DSH-R1-20261211.md",
+      "sha256": "1ab18412e66069a2d107bec482954de82ce300d2bd6279d2e5d9b169786f498b",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R2-20261211.md",
+      "sha256": "f992cfd0b05d83eda7a8e726b4facaef10c1e59ec25e9e22f215f784d6669496",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R3-20261212.md",
+      "sha256": "12ed657e3f059b05b6f3c361fe43cd9fa3ee48abff2035043ab39e8c67195d39",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R4-20261212.md",
+      "sha256": "cb3a7e63ecf6cc898444ab180e4e86063ac5f7f124dc6d41b3e528fee81c959f",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R5-20261212.md",
+      "sha256": "b133485dd71b60e1057e0812d4bdcc3b42cb9522e6665134a98cded4ef690566",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R6-20261212.md",
+      "sha256": "dd8ef843b3fbd20a828971c2047ba4f792d3c006e419cb531064d2a709e66455",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/ATTESTATION-DSH-R7R2-20261212.md",
+      "sha256": "ce45e88c04ee7d3032f4837ccd026c383557aa00f36f28a2305a36e7c65be447",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R1-REVIEW-20261211.md",
+      "sha256": "199690d3e3e6990539cac1fba2bbbfd2a7f2e3e56e65c74c196a815b72ae483d",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R2-REVIEW-20261211.md",
+      "sha256": "2c067177a3a8f339664b9a1242a4760b42ce08b7bd0858b841fb524dcbce14bd",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R3-REVIEW-20261212.md",
+      "sha256": "d05635195467db1fd264bc80ee3aa49255a55d56b11c367b1306bc61bebacf1e",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R4-REVIEW-20261212.md",
+      "sha256": "96cc5928862dada67dee4eda5942bfcb7f1619a803c601266c0fb02faa13a5df",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R5-REVIEW-20261212.md",
+      "sha256": "8185310e459c3fabe0b54808805ebc3c64de1b0761327dd4748927bb24ef8409",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R6-REVIEW-20261212.md",
+      "sha256": "671660189209987e7e7f81ce1d96b932c72657264d95bae87d36a1552ccf5545",
+      "status": "copied_exact"
+    },
+    {
+      "path": "review/DSH-R7R2-REVIEW-20261212.md",
+      "sha256": "bf9fb05c524f3aaf01d92e64844ba034676b976bca72bc51fb0d0a8f8d5837cd",
+      "status": "copied_exact"
+    },
+    {
+      "path": "HANDOVER-CURRENT-20261212.md",
+      "sha256": "ef46d9471b12673b8e169e9a7ddf1631c6964ad9e51b05c770d1ff2f0cae2b59",
+      "status": "copied_exact"
+    },
+    {
+      "path": "SIGNED-CHAIN-VERIFY.json",
+      "sha256": "dd0340fc96c3ab15eec40f9062127b950312b09af1e7d0af9a63af69b10877fc",
+      "status": "copied_exact"
+    },
+    {
+      "path": "CUMULATIVE-REVIEW-INDEX.json",
+      "sha256": "1cda9ee11f2904754ad8b80351820b20d81b863a6816848e46e775bed5bb6f13",
+      "status": "copied_exact"
+    }
+  ],
+  "index_files_verified": 3,
+  "package_sha256": "2218386f6eecb222a188d997493029b779cc8f13f10a941bca61a4c6e3217a1d",
+  "result": "PASS",
+  "schema": "prigogine.r8-signature-copy.v1",
+  "signed_files_verified": 14
+}

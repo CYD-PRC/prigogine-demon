@@ -1,0 +1,42 @@
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: prigogine-demon
+  Building wheel for prigogine-demon (pyproject.toml): started
+  Building wheel for prigogine-demon (pyproject.toml): finished with status 'done'
+  Created wheel for prigogine-demon: filename=prigogine_demon-0.1.0-py3-none-any.whl size=156513 sha256=8702fee825ced7c8f2005937eef44d522eed97c2c22baefb5bd0b531f92700aa
+  Stored in directory: /root/.cache/pip/wheels/01/35/5b/a3231dd96e776188fb9584e55d88d8e51e5326b5b162c5084c
+Successfully built prigogine-demon
+Looking in indexes: http://mirrors.cloud.aliyuncs.com/pypi/simple/
+Processing ./dist/prigogine_demon-0.1.0-py3-none-any.whl
+Installing collected packages: prigogine-demon
+Successfully installed prigogine-demon-0.1.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import prigogine,audit_chain,followers; from prigogine.event_stream import EventStream; import audit_chain.streaming_chain; import followers.follower_streaming; import smmb_mind_contract; print('IMPORTS_OK',prigogine.__file__,audit_chain.__path__,followers.__path__,smmb_mind_contract.SCHEMA)
+                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/entropy-staging/prigogine-r9-install/followers/follower_streaming.py", line 23, in <module>
+    from streaming_apply import StreamingCommittedApplier
+  File "/root/entropy-staging/prigogine-r9-install/streaming_apply.py", line 14, in <module>
+    _SPEC.loader.exec_module(_IMPL)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/root/entropy-staging/prigogine-r9-install/followers/streaming_apply.py", line 40, in <module>
+    @dataclass
+     ^^^^^^^^^
+  File "/root/miniconda3/lib/python3.13/dataclasses.py", line 1305, in dataclass
+    return wrap(cls)
+  File "/root/miniconda3/lib/python3.13/dataclasses.py", line 1295, in wrap
+    return _process_class(cls, init, repr, eq, order, unsafe_hash,
+                          frozen, match_args, kw_only, slots,
+                          weakref_slot)
+  File "/root/miniconda3/lib/python3.13/dataclasses.py", line 997, in _process_class
+    and _is_type(type, cls, dataclasses, dataclasses.KW_ONLY,
+        ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 _is_kw_only))):
+                 ^^^^^^^^^^^^
+  File "/root/miniconda3/lib/python3.13/dataclasses.py", line 757, in _is_type
+    ns = sys.modules.get(cls.__module__).__dict__
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute '__dict__'. Did you mean: '__dir__'?

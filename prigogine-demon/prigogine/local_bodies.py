@@ -303,6 +303,7 @@ class LocalBody:
             local_body_stream=True,
         )
         self.side_current = None  # slice 24: set by bind_audit
+        self._review_index = None  # R8: discardable resolution index, never authority
         self.audit_writer_role = None  # slice 26
         if self.audit_decider is not None:  # slice 26: constructed already bound
             self._use_body_role_audit()
@@ -325,6 +326,15 @@ class LocalBody:
     # --- peer exchange ------------------------------------------------
 
     def pull_peers(self) -> list[dict[str, Any]]:
+        """Run peer scanning and all own-stream writes in one tick critical section.
+
+        Lock order is tick lock -> EventStream write lock. The tick lock is reentrant,
+        so LocalBody.tick and human review can compose it without reversing the order.
+        """
+        with self.loop._tick_lock:
+            return self._pull_peers_unlocked()
+
+    def _pull_peers_unlocked(self) -> list[dict[str, Any]]:
         """Incremental read of each peer's new tail; record into *own* stream.
 
         Missing peer -> append peer.absent only on the absence edge (slice 29),
@@ -569,6 +579,20 @@ class LocalBody:
         claimed_gear: Any = None,
         detail: Optional[dict[str, Any]] = None,
     ) -> Event:
+        """Append one offer in the same tick critical section used by other writers."""
+        with self.loop._tick_lock:
+            return self._offer_work_unlocked(
+                work_id, action=action, claimed_gear=claimed_gear, detail=detail,
+            )
+
+    def _offer_work_unlocked(
+        self,
+        work_id: Any,
+        *,
+        action: str = "observe",
+        claimed_gear: Any = None,
+        detail: Optional[dict[str, Any]] = None,
+    ) -> Event:
         """Append work.offer to *this* body's own append-only stream.
 
         The offer is an irreversible record here. It is not delivered by a centre:
@@ -591,6 +615,71 @@ class LocalBody:
         ev = self.stream.append(WORK_OFFER_KIND, payload)
         self.state.catch_up(self.stream)
         return ev
+
+    def _review_signature(self) -> tuple:
+        """Read-only identity of the stream used to validate the discardable index."""
+        signature = []
+        for path in self.stream._segment_paths():
+            stat = path.stat()
+            signature.append((path.name, stat.st_dev, stat.st_ino,
+                              stat.st_size, stat.st_mtime_ns))
+        return tuple(signature)
+
+    @staticmethod
+    def _review_parts_valid(parts: dict) -> bool:
+        if set(parts) != {"review", "resolved", "offer"}:
+            return False
+        review = parts.get("review")
+        resolved = parts.get("resolved")
+        offer = parts.get("offer")
+        if review is not None and review.kind != WORK_REVIEW_REQUIRED_KIND:
+            return False
+        if resolved is not None:
+            if resolved.kind != WORK_REVIEW_RESOLVED_KIND:
+                return False
+            if resolved.payload.get("status") not in ("closed", "reoffered"):
+                return False
+        if offer is not None and offer.kind != WORK_OFFER_KIND:
+            return False
+        return True
+
+    def _review_parts(self, target: str) -> dict:
+        """Return review/resolution/offer from a validated discardable index or stream."""
+        cached = self._review_index
+        if cached is not None:
+            signature, entries = cached
+            if signature == self._review_signature() and target in entries:
+                parts = entries[target]
+                if self._review_parts_valid(parts):
+                    return parts
+            self._review_index = None
+
+        # A full rescan is required only when the index is missing, stale or suspect.
+        for _attempt in range(2):
+            signature = self._review_signature()
+            entries = {}
+            for event, _seg, _off in self.stream.iter_events():
+                payload = event.payload if isinstance(event.payload, dict) else {}
+                if event.kind == WORK_REVIEW_REQUIRED_KIND:
+                    key = event.event_id
+                elif event.kind == WORK_REVIEW_RESOLVED_KIND:
+                    key = str(payload.get("review_event_id"))
+                elif event.kind == WORK_OFFER_KIND and payload.get("review_event_id") is not None:
+                    key = str(payload.get("review_event_id"))
+                else:
+                    continue
+                parts = entries.setdefault(key, {"review": None, "resolved": None, "offer": None})
+                if event.kind == WORK_REVIEW_REQUIRED_KIND:
+                    parts["review"] = event
+                elif event.kind == WORK_REVIEW_RESOLVED_KIND:
+                    parts["resolved"] = event
+                else:
+                    parts["offer"] = event
+            if signature == self._review_signature():
+                self._review_index = (signature, entries)
+                return entries.get(target, {"review": None, "resolved": None, "offer": None})
+            self._review_index = None
+        raise EventStreamIntegrityError(self.stream.root, 0, "review_index_changed_during_scan")
 
     def human_resolve_review(
         self,
@@ -627,20 +716,10 @@ class LocalBody:
         target = str(review_event_id or "").strip()
         if not target or resolution not in ("close", "reoffer"):
             return {"status": "invalid_request", "fenced": False}
-        review = None
-        resolved = None
-        existing_offer = None
-        for event, _seg, _off in self.stream.iter_events():
-            payload = event.payload if isinstance(event.payload, dict) else {}
-            if event.kind == WORK_REVIEW_REQUIRED_KIND and event.event_id == target:
-                review = event
-            elif (event.kind == WORK_REVIEW_RESOLVED_KIND
-                  and str(payload.get("review_event_id")) == target):
-                resolved = event
-            elif (event.kind == WORK_OFFER_KIND
-                  and str(payload.get("review_event_id")) == target
-                  and existing_offer is None):
-                existing_offer = event
+        parts = self._review_parts(target)
+        review = parts["review"]
+        resolved = parts["resolved"]
+        existing_offer = parts["offer"]
         if review is None:
             return {"status": "not_found", "review_event_id": target, "fenced": False}
         if resolved is not None:
@@ -1181,18 +1260,19 @@ class LocalBody:
     # --- tick ---------------------------------------------------------
 
     def tick(self) -> dict[str, Any]:
-        """One body step: exchange peer tails, then own upstream/auth loop.
+        """One body step under the shared tick lock: peers first, then own loop.
 
-        Order: peers first (open exchange), then own pull. Neither step can
-        fence this body or any other. Peer claims never authorize.
+        Peer exchange and own upstream/auth share one critical section, so another
+        LocalBody cannot interleave an offer between pull_peers and loop.tick.
         """
-        peer_results = self.pull_peers()
-        own = self.loop.tick()
-        out = dict(own)
-        out["body_id"] = self.body_id
-        out["peers"] = peer_results
-        out["fenced"] = False  # hard: multi-body never introduces a fence
-        return out
+        with self.loop._tick_lock:
+            peer_results = self.pull_peers()
+            own = self.loop.tick()
+            out = dict(own)
+            out["body_id"] = self.body_id
+            out["peers"] = peer_results
+            out["fenced"] = False  # hard: multi-body never introduces a fence
+            return out
 
     def run(self, ticks: int = 1) -> list[dict[str, Any]]:
         return [self.tick() for _ in range(int(ticks))]

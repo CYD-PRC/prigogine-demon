@@ -1,0 +1,45 @@
+ M .gitignore
+ M AGENTS.md
+ M HANDOVER.md
+ M README.md
+ M prigogine-demon/prigogine/event_stream.py
+ M prigogine-demon/prigogine/local_bodies.py
+ M prigogine-demon/tests/test_human_review_resolution_r7.py
+?? CUMULATIVE-REVIEW-INDEX.json
+?? HANDOVER-20261211-slice40.md
+?? HANDOVER-CURRENT-20261212.md
+?? REVIEW-REQUEST-R8.md
+?? SIGNATURE-COPY-RESULT.json
+?? SIGNED-CHAIN-VERIFY.json
+?? prigogine-demon/NOTE-r8-write-lock.md
+?? prigogine-demon/tests/test_stream_write_lock_r8.py
+?? review/ATTESTATION-DSH-R1-20261211.md
+?? review/ATTESTATION-DSH-R2-20261211.md
+?? review/ATTESTATION-DSH-R3-20261212.md
+?? review/ATTESTATION-DSH-R4-20261212.md
+?? review/ATTESTATION-DSH-R5-20261212.md
+?? review/ATTESTATION-DSH-R6-20261212.md
+?? review/ATTESTATION-DSH-R7R2-20261212.md
+?? review/DSH-R1-REVIEW-20261211.md
+?? review/DSH-R2-REVIEW-20261211.md
+?? review/DSH-R3-REVIEW-20261212.md
+?? review/DSH-R4-REVIEW-20261212.md
+?? review/DSH-R5-REVIEW-20261212.md
+?? review/DSH-R6-REVIEW-20261212.md
+?? review/DSH-R7R2-REVIEW-20261212.md
+?? review/copy_signatures_r8.py
+?? review/debug_r8.py
+?? review/r8-audit-chain.txt
+?? review/r8-core-exits.txt
+?? review/r8-demo.txt
+?? review/r8-followers-exit.txt
+?? review/r8-followers.txt
+?? review/r8-full-tests.txt
+?? review/r8-git-status.txt
+?? review/r8-targeted-exit-r2.txt
+?? review/r8-targeted-exit-r3.txt
+?? review/r8-targeted-exit.txt
+?? review/r8-targeted-tests-r2.txt
+?? review/r8-targeted-tests-r3.txt
+?? review/r8-targeted-tests.txt
+?? signature-copy-output.json
