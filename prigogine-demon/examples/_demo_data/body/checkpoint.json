@@ -1,0 +1,20 @@
+{
+  "last_event_id": "38ced02e-dfc0-4c0f-8423-a1d502ae8e02",
+  "byte_offsets": {
+    "segment-000001.jsonl": 539
+  },
+  "server_gear": 1,
+  "gear_source": "bootstrap",
+  "event_counts": {
+    "upstream.absent": 2,
+    "upstream.present": 1
+  },
+  "denied_count": 0,
+  "allowed_count": 0,
+  "upstream_absent_count": 2,
+  "polls_ok": 0,
+  "peer_absent_count": 0,
+  "peer_observed_count": 0,
+  "gear_claim_count": 0,
+  "last_claimed_gear": null
+}

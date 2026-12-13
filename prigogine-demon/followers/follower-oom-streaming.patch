@@ -1,0 +1,50 @@
+--- source-b/follower.py	2026-12-10 21:36:06.529958657 +0800
++++ follower_streaming.py	2026-12-10 21:38:45.261108193 +0800
+@@ -19,6 +19,9 @@
+ 
+ import smmb_mind_contract as mind_contract
+ 
++# PROTOTYPE (not deployed): streaming committed-apply with byte-offset cursor.
++from streaming_apply import StreamingCommittedApplier
++
+ CORE = os.environ.get("SMMB_CORE_URL", "http://127.0.0.1:5000").rstrip("/")
+ NODE = os.environ.get("SMMB_BODY_ID", "unknown")
+ INTERVAL = float(os.environ.get("SMMB_CONSENSUS_POLL", "1.0"))
+@@ -175,8 +178,8 @@
+     raise last_exc
+ 
+ 
+-def _apply_local_committed(state: dict) -> None:
+-    """Recover rows already appended before a follower restart/crash."""
++def _apply_local_committed_legacy(state: dict) -> None:
++    """Original implementation, kept for comparison only (whole-file read)."""
+     if not LOG.exists():
+         return
+     for line in LOG.read_text(encoding="utf-8").splitlines():
+@@ -197,6 +200,26 @@
+         _save_state(state)
+ 
+ 
++_STREAMING_APPLIER: StreamingCommittedApplier | None = None
++
++
++def _apply_local_committed(state: dict) -> None:
++    """Streaming replacement: same decisions as legacy, bounded memory.
++
++    Saves state + cursor at a bounded cadence instead of after every entry.
++    """
++    global _STREAMING_APPLIER
++    if _STREAMING_APPLIER is None or _STREAMING_APPLIER.log_path != LOG:
++        _STREAMING_APPLIER = StreamingCommittedApplier(
++            LOG,
++            _apply,
++            _save_state,
++            save_every_applied=int(os.environ.get("SMMB_FOLLOWER_CKPT_ENTRIES", "500")),
++            save_every_seconds=float(os.environ.get("SMMB_FOLLOWER_CKPT_SECONDS", "2")),
++        )
++    _STREAMING_APPLIER(state)
++
++
+ def main() -> int:
+     token = _ops_token()
+     state = _load_state()
