@@ -1,0 +1,6 @@
+cfe829dd277d22f7d398e5bf24e2d9daf1edd01589d4669f575dba28bb4436c4  ./HANDOVER-L1.md
+e502e9e23fc37d4b3cf2ce73b993cff60fd8ba312e2960a8321070ea9c30f673  ./prigogine-demon/L1-WINDOWS-FULL-TEST.log
+57ffcdc9083772f2ba3ab3db7e323f3874b426d0fa18a8dd6046715334d0762a  ./prigogine-demon/prigogine/laplace/__init__.py
+dec564e2c6597ad865fe6ada3cd63f733a610b69bec1e0a422edc963ad9bc2ed  ./prigogine-demon/prigogine/laplace/engine.py
+63dbb337cab6c65595d8da75b68ea88b5e7eb55b33f89c52bb63e77422ef820a  ./prigogine-demon/prigogine/laplace/model.py
+5d873785e10336ce5253f255e69a7b8aaa839907291d86a95f46500d987ab710  ./prigogine-demon/tests/test_laplace_l1.py
